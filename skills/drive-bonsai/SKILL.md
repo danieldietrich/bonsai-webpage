@@ -30,4 +30,5 @@ description: Act as an agent inside a running bonsai.md page: read and edit the 
 | persistence | `localStorage` keys prefixed `bonsai:<agent-id>:` |
 
 - react to user edits → `me.add(document.on('change', …))`, skip `origin` = own id
+- change the preview's DOM → survives view switches, undone by the next document change: redo it in `me.add(preview.on('render', …))`
 - no guardrails: documents run their HTML, keep secrets out of documents and storage

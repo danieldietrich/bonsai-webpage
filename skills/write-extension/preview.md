@@ -13,8 +13,8 @@
 - wrap built-in rendering → `context.default()`
 - output render nodes from `element(tag, attributes, children)`, no HTML strings
 - block element → keep `data-source-line` from `context.default()`, scroll sync reads it
-- change the parsed HTML of every render → `preview.transform(fragment => …)`
-- after a render changed the DOM → `preview.on('render', …)`; DOM changes there are undone by the next render
+- change the parsed HTML of every render → `preview.transform(fragment => …)`; runs only when the HTML changed, result from the HTML alone
+- after a render changed the DOM → `preview.on('render', …)`; DOM changes there stay through `update()` of an unchanged document, the next change undoes them
 - untrusted documents → `sanitize`: https://github.com/danieldietrich/bonsai/blob/main/examples/security/sanitize.ts
 - interactive output → write-widget skill
 - reference: https://github.com/danieldietrich/bonsai/blob/main/examples/references/preview.ts

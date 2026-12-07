@@ -14,7 +14,7 @@ const preview = createPreview(previewElement, doc, { extensions: [katex], delay:
 - view extensions → the factory's `extensions` or `view.use`
 - editor only → import nothing from `@bonsai/preview`
 - headless (worker, server, CLI) → document only: `text`, `ast`, `edit`, `history`, `commands`; HTML → `renderPreviewHTML(document.ast)`
-- preview renders after every change, `delay`: debounce in milliseconds while typing; hidden preview skips, `preview.update()` when shown
+- preview renders after every change, `delay`: debounce in milliseconds while typing; hidden preview skips, `preview.update()` when shown; unchanged HTML leaves the DOM alone
 - persist → `document.on('change', ({ text, changes }) => { if (changes.length > 0) save(text); })`
 - show an offset → `view.reveal(offset)`, text on screen → `view.visibleRange()`
 - sync scrolling between views → interpolate between both views' `scrollAnchors()`: `{ offset, top }` in the element's scroll content
