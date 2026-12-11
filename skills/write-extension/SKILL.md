@@ -1,30 +1,39 @@
 ---
 name: write-extension
-description: Write a bonsai extension: inline markdown syntax, editor behavior, preview rendering, or a feature across them. Triggers: new inline syntax, editor shortcut or behavior, custom preview rendering.
+description: Write a bonsai.md extension: a module or a document snippet that changes the running page, its editor, preview, styles or commands. Triggers: extend bonsai.md, slide deck, theme, <bonsai-extension>.
 ---
 
-## Parts
-| part | install | read |
-|---|---|---|
-| syntax | `document.use(syntax)` | `syntax.md` |
-| editor | `editor.use(part)` or `createEditor` option `extensions` | `editor.md` |
-| preview | `preview.use(part)` or `createPreview` option `extensions` | `preview.md` |
+## Declare
+- in a document → `<bonsai-extension src="https://…/extension.js"></bonsai-extension>`, or inline: `<bonsai-extension>` with one `<script type="module">`, `<style>`, `<link rel="stylesheet" href>` children
+- in the page → `<bonsai-extension>` inside `<bonsai-root>`, with `src` or its children wrapped in one `<template>`: the browser runs and applies anything outside it
+- in a document → the `<template>` is optional, the same declaration works in both
+- no blank line inside a declaration: markdown ends the HTML there; longer code → `src`
+- relative `src` and `<link href>` → resolve against the document's URL, in the page against the page's
+- imports inside an inline script → absolute URLs: it runs from a blob URL
+- attributes other than `src` → the module's `attributes`, strings
 
-- feature = parts sharing one `name`, one module per part, each part optional
-- editor part never imports preview part, and the reverse
-- `use` returns `Dispose`, install and remove any time, install order = hook order
-- view part = `(view) => Dispose | void`: registrations made while it runs are removed with it, return a `Dispose` for the rest (document listeners, timers, page listeners)
-- install for an owner (agent, plugin) → `const scope = document.scope(owner)`, `scope.add(view.use(part))`, `scope.dispose()` removes everything
-- user-triggerable action → `document.commands.register({ id, description, args, run })`, key → `editor.keys.bind('cmd b', id)`; acts on one view → `view: editor`, runs in the view focused last
-- react to text change → `document.on('change', ({ changes, origin }) => …)`, skip own `origin`
-- markdown structure → syntax part only, view parts read `document.ast`, `document.positionAt(offset)`, `document.isVerbatim(offset)`
-- block-level UI → write-widget skill, extensions add no block syntax
-- import `@bonsai/core`, `@bonsai/editor`, `@bonsai/preview`, never `@bonsai/core/internal`
+## Module
+```js
+export default (bonsai, attributes) => {
+    bonsai.preview.transform((fragment) => { /* change the parsed HTML of every render */ });
+    bonsai.document.commands.register({ id: 'deck.next', description: 'Shows the next slide.', run: () => {} });
+    bonsai.keys.bind('cmd shift j', 'deck.next');
+    bonsai.add(() => { /* undo what bonsai doesn't own */ });
+};
+```
+- `bonsai` → the root scoped to the extension: everything through it goes away when the declaration does
+- async setup → return the promise, the extension is `loading` until it settles
+- packages → `import { formatBinding } from '@bonsai/core'`, also `@bonsai/editor`, `@bonsai/preview`: the instances the page runs
+- never keep state on `window` against reloading: a changed declaration uninstalls, then installs again
+- preview markup → `bonsai.preview.transform`, behavior → listeners on `bonsai.preview.element` with `bonsai.add`, never DOM changes after `render`: write-part skill
 
-## Test
-| part | assert |
-|---|---|
-| syntax | `extension` nodes in `createDocument({ text, syntax }).ast` |
-| editor | `document.text`, `selection.get()`, `decorations.get(name)` after `document.edit` or `document.commands.run(id)` |
-| preview | `preview.element` after `document.edit` |
-| removal | state before `use` equals state after `Dispose` |
+## Style
+- `<style>` and `<link rel="stylesheet">` → scoped to the root with `@scope`, removed with the extension
+- inside `@scope` selectors match within the root: `.bonsai-preview h1`, `:scope[mode="split"]` for the root itself; never `:root`, `body`, `@import`
+- contract → `--bonsai-*` properties, `.bonsai-editor`, `.bonsai-preview`, `.paper`, `.preview`, the root's `mode` attribute, `bonsai-widget[kind]`, `data-source-line`, heading ids, `::highlight(name)`; everything else is private
+- a `<link>` host sends CORS headers, `url()` inside resolves against the stylesheet
+
+## Check
+- `bonsai.extensions.list()`: `owner`, `from`, `src`, `state` `loading` | `active` | `failed`, `error`
+- errors after install → `bonsai.document.on('error')` with owner `extension:<src or inline>`
+- remove the declaration → every command, key, transform, listener and style of it is gone

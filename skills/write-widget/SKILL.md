@@ -9,7 +9,7 @@ description: Build interactive UI from markdown in a bonsai document: charts, fo
 - fence content = data the widget parses, JSON unless the user names a format
 
 ## Register
-- `document.widgets.use({ kind, mount })` returns `Dispose`, kind `[a-z][a-z0-9-]*`, new in the document
+- `document.widgets.register({ kind, mount })` returns `Dispose`, kind `[a-z][a-z0-9-]*`, new in the document
 - `mount(root, context)` returns `{ update?(source), dispose() }`
 - `root`: fresh element in the host's shadow root, owned by bonsai: fill it, put styles inside it, never `customElements.define`, no global CSS
 - `context`: `view` (`'editor' | 'preview'`), `source`, `document`, `write(source)`
@@ -30,8 +30,9 @@ description: Build interactive UI from markdown in a bonsai document: charts, fo
 
 ## Lifecycle
 - `dispose` → remove listeners, timers, observers, workers
+- `mount`, `update` or `dispose` throws → reported as `document.on('error')`, the other widgets keep running
 - heavy computation → Web Worker, terminate in `dispose`
 
 ## Test
-- `const doc = createDocument({ text })`, `createPreview(element, doc)`, `doc.widgets.use(widget)`
+- `const doc = createDocument({ text })`, `createPreview(element, doc)`, `doc.widgets.register(widget)`
 - assert `element.querySelector('bonsai-widget').shadowRoot`, `doc.text` after an interaction

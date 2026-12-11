@@ -1,0 +1,27 @@
+[
+  {
+    "name": "drive-bonsai",
+    "description": "Act as an agent inside a running bonsai.md page: read and edit the document, call commands, install parts and widgets at runtime. Triggers: code running in bonsai.md, augment bonsai at runtime.",
+    "url": "/skills/drive-bonsai/SKILL.md"
+  },
+  {
+    "name": "embed-bonsai",
+    "description": "Embed bonsai's editor, preview or a headless document in a web page or app. Triggers: integrate editor or preview, wire views, process markdown without a view.",
+    "url": "/skills/embed-bonsai/SKILL.md"
+  },
+  {
+    "name": "write-extension",
+    "description": "Write a bonsai.md extension: a module or a document snippet that changes the running page, its editor, preview, styles or commands. Triggers: extend bonsai.md, slide deck, theme, <bonsai-extension>.",
+    "url": "/skills/write-extension/SKILL.md"
+  },
+  {
+    "name": "write-part",
+    "description": "Write a bonsai part: inline markdown syntax, document, editor or preview behavior, or a feature across them. Triggers: new inline syntax, editor shortcut or behavior, custom preview rendering.",
+    "url": "/skills/write-part/SKILL.md"
+  },
+  {
+    "name": "write-widget",
+    "description": "Build interactive UI from markdown in a bonsai document: charts, forms, tables, controls, UI generated for a task. Triggers: widget, interactive block, render a fenced code block as UI.",
+    "url": "/skills/write-widget/SKILL.md"
+  }
+]

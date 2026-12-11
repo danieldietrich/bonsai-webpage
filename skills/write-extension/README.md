@@ -1,8 +1,8 @@
 # write-extension
 
-- One skill for three parts because writing a feature usually touches all three and shares one `name`. The part files load only when the agent writes that part.
-- Parts stay separate modules so an editor-only app carries no preview code.
-- Lives in `@bonsai/core` because every editor or preview install pulls core in, so the skill is always present.
-- Registrations made while a part runs belong to the part: an agent never has to collect its own disposers, and a scope takes back everything an owner installed.
-- The removal test catches the most common runtime bug: a part that leaves listeners, decorations or DOM behind.
-- Signatures stay in the `.d.ts` files; the skill holds only what the types cannot say. References point to GitHub because `examples/` is not published.
+- Lives in the app because extensions are a bonsai.md feature: the loader belongs to the root, the packages know nothing of it.
+- Separate from write-part: an extension is a part delivered as a module, the skill covers only the delivery (declaration, module contract, styles, status) and sends the agent to write-part for the host APIs.
+- The declaration is HTML in the document because a document is the unit people share: a slide deck travels with its text. The loader reads it from the AST, so the preview DOM and its render timing never decide what runs.
+- Inline content in the page goes inside a `<template>`: the browser runs a page's `<script>` and applies its `<style>` itself, unscoped and outside the lifecycle, while template content is inert until the loader reads it. A customized built-in (`<template is="bonsai-extension">`) would say the same in one element, but Safari doesn't support customized built-ins.
+- The module gets the root scoped to it, not a set of views: the declaration disappearing must take back everything, which only one scope across document, editor and preview can.
+- The rule on window state comes from the slide deck snippet, which guarded against loading twice instead of cleaning up.

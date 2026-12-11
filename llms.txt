@@ -1,0 +1,21 @@
+# Bonsai
+
+> A distraction-free markdown editor framework (@bonsai/core, @bonsai/editor, @bonsai/preview) and the app at bonsai.md. Agents run inside the page: `document.querySelector('bonsai-root').bonsai` is the page's root, documents load extensions with `<bonsai-extension>`.
+
+Skills are instructions for agents, each a directory of markdown files; start with a skill's `SKILL.md`. `/skills/index.json` lists them as JSON. The packages `@bonsai/core`, `@bonsai/editor` and `@bonsai/preview` are importable by name in the page.
+
+## Docs
+
+- [Bonsai user guide](/guide.md): How to use bonsai.md: writing, views, sharing, links, opening files, markdown, extensions.
+- [Bonsai API overview](/docs/api.md): Map of the public exports of @bonsai/core, @bonsai/editor and @bonsai/preview, grouped by task.
+- [Embedding Bonsai](/docs/embedding-bonsai.md): Full reference for embedding the packages in a page: setup, theme, CSS contract, document, editor, preview, parts, syntax, widgets.
+- [Markdown dialect and AST](/docs/markdown.md): Bonsai's markdown dialect: CommonMark and GFM with math, footnotes and abbreviations, its deviations, and the AST.
+- [URL API and session state](/docs/url-api.md): bonsai.md's URL hash formats, query parameters, session state and history entries: the contract shared links depend on.
+
+## Skills
+
+- [drive-bonsai](/skills/drive-bonsai/SKILL.md): Act as an agent inside a running bonsai.md page: read and edit the document, call commands, install parts and widgets at runtime. Triggers: code running in bonsai.md, augment bonsai at runtime.
+- [embed-bonsai](/skills/embed-bonsai/SKILL.md): Embed bonsai's editor, preview or a headless document in a web page or app. Triggers: integrate editor or preview, wire views, process markdown without a view.
+- [write-extension](/skills/write-extension/SKILL.md): Write a bonsai.md extension: a module or a document snippet that changes the running page, its editor, preview, styles or commands. Triggers: extend bonsai.md, slide deck, theme, <bonsai-extension>.
+- [write-part](/skills/write-part/SKILL.md): Write a bonsai part: inline markdown syntax, document, editor or preview behavior, or a feature across them. Triggers: new inline syntax, editor shortcut or behavior, custom preview rendering.
+- [write-widget](/skills/write-widget/SKILL.md): Build interactive UI from markdown in a bonsai document: charts, forms, tables, controls, UI generated for a task. Triggers: widget, interactive block, render a fenced code block as UI.

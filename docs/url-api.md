@@ -1,0 +1,65 @@
+---
+description: bonsai.md's URL hash formats, query parameters, session state and history entries: the contract shared links depend on.
+---
+# URL API and session state
+
+The URL hash and the query parameters are public API: shared links in the wild depend on them.
+
+## State ownership
+
+| what | owner | notes |
+|---|---|---|
+| document content | plain text string in editor core | single source of truth for edits |
+| DOM rendering | block reconciler | derived from the text model on every change; unchanged blocks keep DOM identity |
+| session state | localStorage key `session` | `{ document: { content, parent, originalParent, source? }, editor: { caretPosition, previewMode, scrollSync? } }` |
+| URL hash | sharing, in-page anchors | a document hash is cleared after loading (`replaceState`, query parameters stay), state moves to localStorage, the history entry keeps `{ location, parent }` of the load; an anchor hash stays |
+| history entry state | back and forward | `{ location?, parent?, scroll? }`: the URL a document was loaded from and the `parent` it loaded with, the preview's scroll position; `null` after a failed load or clear |
+| query parameters | editor preferences | stay in the URL, override localStorage on every load |
+
+## Loading
+
+Load priority: URL hash → history entry → localStorage → empty document. Query parameters apply after session loading and override editor preferences from any source.
+
+Hash formats, classified in this order (the hash is percent-decoded first; malformed percent-encoding stays as written):
+
+- `#doc=<value>`: gzip + base64url JSON payload `{ content, parent?, source? }`; the `bonsai` script (`packages/app/public/bin/bonsai`, served at `https://bonsai.md/bin/bonsai`) builds it in the shell from a file or stdin with `bonsai c`, with `content` only, and prints the `content` of any `#doc=` link with `bonsai x`
+- `#<url>`: any hash that parses as an absolute URL is a remote markdown source; only `http:`/`https:` is fetched, any other scheme (`note:1`, `javascript:…`) is a load failure
+- `#gist:<user>/<id>[/<filename>]`: a `#<url>` that expands to `https://gist.githubusercontent.com/<user>/<id>/raw[/<filename>]` (latest revision; without filename GitHub serves the first file). `<user>` GitHub username, `<id>` lowercase hex, `<filename>` one path segment, percent-encoded when fetched. Malformed shorthand → load failure, nothing fetched.
+- `#<id>`: anything else is an anchor, the id of an element in the preview. Loading continues with the session; the hash stays in the URL. With the preview on (split or full), the element is scrolled into view after the first render, unless the history entry remembers a scroll position (a reload); in edit mode nothing happens.
+
+A remote URL's own fragment (`#https://…/setup.md#install`) is an anchor in the loaded document: after loading, `install` is scrolled into view like an anchor hash. `fetch` drops it.
+
+Ids in the preview: headings get slug ids (`packages/app/src/features/heading-ids.ts`), footnote definitions `fn-<slug of the label>`, raw HTML keeps its own `id`. Slugs are lowercase letters, marks, digits, `_` and `-`, whitespace as `-`, repeats numbered (`intro`, `intro-1`): without `:` a slug never parses as a URL, without `=` it never reads as `#doc=`. Heading and footnote ids are numbered separately: a heading that slugs to `fn-…` can get the same id as a footnote, and the hash then reaches the heading.
+
+A shared document opens in full preview with the session cleared. Remote transfer is capped at 10 s and 1 MiB over the whole transfer; line endings are normalized.
+
+**Source.** A remote document keeps the URL it was fetched from (after redirects) as `source`; only a successful fetch sets it. A `#doc=` payload carries it as `source`, kept only if it is an absolute `http(s)` URL. In the preview, `relativeLinks` (`packages/app/src/features/relative-links.ts`) resolves relative `a[href]` against the source to `<path>?<query>#<absolute url>` (query parameters of the page stay, `%` escaped as `%25` because the hash is percent-decoded) and relative `img[src]` to the absolute URL; a link to the source itself with a fragment (`README.md#usage` in `README.md`) becomes the anchor `#usage`, so following it scrolls instead of fetching the document again and losing edits; anchors (`#intro`) and URLs with a scheme stay as written. Markdown links and raw HTML alike. A clicked link is a regular document load: the opened document replaces the session. Clear (⇧⌘⌫) drops the source.
+
+**History.** A successful load from a document hash stores `{ location, parent }` in the history entry (`location` the full URL before clearing); a failed load stores `null`, so does clear (⇧⌘⌫), and a load without hash keeps the entry's state. On load, an entry whose `parent` differs from the session document's loads its document again from `location`, like a link (full preview, caret 0, a remote document fetched again, edits made to it since lost). Same `parent`: the session holds that document, so a reload or a return from another site loads the session with its edits. Back and forward between entries of one page (a link that differs only in its hash, from a page with query parameters) fire only `popstate`: `onHistoryTraversal` reloads when the entry names a document the session doesn't hold. A page restored from the back/forward cache (`pageshow` with `persisted`) writes its document back to the session, since a document opened since may have replaced it. Several tabs share one session: a reload in a tab whose document another tab replaced loads the tab's own document again.
+
+**Anchor entries.** A link to an anchor (`#intro`, a footnote reference) adds a history entry without state. `onAnchorEntry` gives it the `{ location, parent }` of the page's entry on `hashchange`, so going back to it after a document link reloaded the page loads its document, not the session's. Not after the page's document was cleared, not into an entry of a document hash (it loads its own document). A load from the history entry keeps the URL's anchor hash.
+
+**Scroll position.** The preview is its own scroll container, so the browser doesn't restore it. `historyScroll` (`packages/app/src/features/history-scroll.ts`) keeps it in the entry as `scroll: { offset, delta }`: the source offset of the first block at or above the preview's top edge and the pixels scrolled past that block's top, robust against layout changes above it. Saved 200 ms after scrolling stops (few `replaceState` calls: Safari allows 100 in 10 s), before a link in the preview is followed (capture `click`: an anchor link adds the next entry before scrolling stops) and on `pagehide`. Restored on start (reload, return from another site, back or forward to another document, after the split mode's initial scroll sync), where it wins over the initial anchor as a reload does in the browser; on back and forward within the page the remembered position, else the hash's anchor, else the top. A block missing at the offset (the text changed) falls back to the block before it. Nothing is saved or restored while the preview is hidden, or for an entry of another document (back or forward then loads that document; the reload's `pagehide` would otherwise write this document's position into it) or a document hash. A load from a document hash starts without position, a load from the history entry keeps it. A page from the back/forward cache keeps its scroll position itself.
+
+Load failure (malformed `#doc=`, unsupported or malformed URL, failed fetch, timeout, size cap): `console.error`, empty document in edit mode, cached session document discarded, never shown.
+
+**Hash-only navigation.** A link differing from the open page only in its fragment (e.g. `https://bonsai.md/#gist:…` opened from a messenger into an existing iOS Safari tab) fires only `hashchange`, no reload. `packages/app/src/index.ts` registers `onUrlHashChange(() => location.reload(), hasElement)` so a new document hash goes through the normal load path. An anchor hash (a click on `[x](#intro)` or a footnote reference in the preview) never reloads: the browser scrolls to the element itself. `hasElement` checks the preview first, so a link to a raw HTML id that parses as a URL (`<a id="note:1">`) scrolls instead of failing to load and replacing the document. `clearUrl()` uses `replaceState`, which does not fire `hashchange`.
+
+## Query parameters
+
+| parameter | values | default |
+|---|---|---|
+| `caretPosition` | integer `>= 0`, clamped to content length | from session |
+| `previewMode` | view mode: `0` editor, `1` preview, `2` split | from session |
+| `scrollSync` | `0` off, `1` on | from session (`1`) |
+
+Invalid values are ignored. The retired `editorPosition` parameter is ignored: the split direction follows the root's shape. Overrides beat hash-derived defaults (e.g. the `previewMode=1` forced by shared documents) and are persisted to localStorage.
+
+```plaintext
+https://bonsai.md/?previewMode=2&scrollSync=0
+https://bonsai.md/?previewMode=2#doc=...
+```
+
+## Share URLs
+
+`createShareUrl` emits only the document payload (`content`, `parent`, and `source` when the document has one), never query parameters. The `?` is placed before the hash to work around Chrome's same-page anchor behavior.

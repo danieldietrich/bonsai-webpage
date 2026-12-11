@@ -2,6 +2,8 @@
 <html lang="en-US">
 
 <head>
+
+
     <meta charset="UTF-8">
     <title>Bonsai</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -36,14 +38,20 @@
     <link rel="preload" href="/assets/Bookerly-Regular-pVse6BnU.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/assets/AmazonEmber_Rg-B4o3YtGR.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/assets/CommitMono-400-Regular-P3MHenbF.woff2" as="font" type="font/woff2" crossorigin>
-  <script type="module" crossorigin src="/assets/index-DmdliImQ.js"></script>
-  <link rel="stylesheet" crossorigin href="/assets/index-CtjRRVoF.css">
+  <script type="importmap">{"imports":{"@bonsai/core":"/assets/bonsai-core-DwnvlRza.js","@bonsai/editor":"/assets/bonsai-editor-CprsdTRD.js","@bonsai/preview":"/assets/bonsai-preview-D9KaZcrG.js"}}</script>
+  <script type="module" crossorigin src="/assets/index-Mcq8N2wl.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/keymap-CaitCdCt.js">
+  <link rel="modulepreload" crossorigin href="/assets/bonsai-core-DwnvlRza.js">
+  <link rel="modulepreload" crossorigin href="/assets/internal-DQQw8eu8.js">
+  <link rel="modulepreload" crossorigin href="/assets/src-BresiDol.js">
+  <link rel="modulepreload" crossorigin href="/assets/src-vwhMJWya.js">
+  <link rel="stylesheet" crossorigin href="/assets/index-JF5wkgpP.css">
 </head>
 
 <body class="loading">
-    <a class="logo" aria-label="User guide"><span class="logo-text"></span></a>
-    <div class="paper" contenteditable="true" role="textbox" aria-label="Writing area" aria-multiline="true" spellcheck="true" autocorrect="off" autocapitalize="off"></div>
-    <div class="preview" aria-label="Markdown preview"></div>
+    <bonsai-root>
+        <a class="logo" aria-label="User guide"><span class="logo-text"></span></a>
+    </bonsai-root>
 </body>
 
 </html>

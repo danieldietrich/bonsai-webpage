@@ -259,7 +259,21 @@ Markdown works in here when blank lines surround it.
 </details>
 ```
 
-The preview shows HTML as written, including event handlers such as `onclick`, embedded frames, forms and style sheets (`<style>`); only `<script>` elements don't run. Open documents from people you trust: a shared document can run code in Bonsai.
+The preview shows HTML as written, including event handlers such as `onclick`, embedded frames and forms; only `<script>` elements don't run.
+
+A document's style sheets, `<style>` and `<link rel="stylesheet">`, style its preview only, never the editor or the rest of the page. Write selectors for what is inside the preview, such as `h1` or `table td`; `:scope` styles the preview itself, for example `:scope { --bonsai-color-text: navy; }`. Selectors starting at `body` or `:root` match nothing. A linked style sheet loads only from a server that allows it (CORS); `@import` doesn't work. Open documents from people you trust: a shared document can run code in Bonsai.
+
+### Extensions
+
+A document can change Bonsai while it is open, for example to turn the preview into slides. It declares an extension with a `<bonsai-extension>` element:
+
+```markdown
+<bonsai-extension src="https://example.com/slides.js"></bonsai-extension>
+```
+
+Bonsai loads the extension's module and its `<style>` and `<link rel="stylesheet">` children. It doesn't show the declaration in the preview. When you remove the declaration, everything the extension added goes away. When you change it, Bonsai loads it again once you pause typing. The styles apply only to Bonsai's editor and preview, not to the rest of the page. Keep blank lines out of a declaration: a blank line ends the HTML in markdown.
+
+An extension runs code in Bonsai, like any HTML in a shared document. Open documents from people you trust.
 
 ### Front matter
 
@@ -268,6 +282,17 @@ A block between two `---` lines at the very top of a document counts as metadata
 ### Line breaks
 
 A new line in your text is a new line in the preview, as in GitHub comments. Leave an empty line between paragraphs. Ending a line with two spaces or a backslash changes nothing. Inside a table cell, press **⇧↩** to insert a line break.
+
+## For developers and agents
+
+Bonsai is also a set of packages for building markdown editors, and agents can work inside this page. The documentation opens here like this guide:
+
+- [API overview](docs/api.md): what the packages export
+- [Embedding Bonsai](docs/embedding-bonsai.md): the full reference
+- [Markdown dialect](docs/markdown.md): the markdown Bonsai understands
+- [URL API](docs/url-api.md): the links and parameters described above, in detail
+
+Agents find every document and skill listed in [llms.txt](llms.txt).
 
 ## Privacy
 
