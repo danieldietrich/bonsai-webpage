@@ -262,11 +262,11 @@ agent.dispose(); // removes every registration of the scope, newest first
 ```
 
 - `add(dispose)` collects a cleanup of something outside bonsai (timer, worker, page listener) and returns a `Dispose` that also removes it from the scope.
-- `dispose()` removes the scope's registrations and nested scopes, newest first. Edits stay in the text and the undo history. The scope stays usable.
+- `dispose()` removes the scope's registrations and nested scopes, newest first. Edits stay in the text and the undo history. What is registered through the scope afterwards is removed at once: code still running for the owner, past an `await`, leaves nothing behind.
 - `scope(owner)` on a scope starts a nested scope with a new owner, removed with its parent.
 - A view's scope (`editor.scope(owner)`) also scopes its `document`: registrations through either belong to the owner.
 
-A **part** is a function installed with `use(part)` into a document or a view: `(host) => void | Promise<void>`, where `host` is the document or view scoped to the part (`Part<Host>`). `use` keeps the owner of the host it is called on: a part installed by an agent edits as the agent, one installed on the document itself edits as `'user'`. Its `Dispose` removes everything registered through `host`, also after an `await`; anything else the part sets up goes through `host.add`. A part returning a function throws: cleanups go through `host.add`.
+A **part** is a function installed with `use(part)` into a document or a view: `(host) => void | Promise<void>`, where `host` is the document or view scoped to the part (`Part<Host>`). `use` keeps the owner of the host it is called on: a part installed by an agent edits as the agent, one installed on the document itself edits as `'user'`. Its `Dispose` removes everything registered through `host`, also after an `await`, and what the part registers after its `Dispose` is removed at once; anything else the part sets up goes through `host.add`. A part returning a function throws: cleanups go through `host.add`.
 
 ```ts
 import type { Part } from '@bonsai/core';

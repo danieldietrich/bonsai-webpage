@@ -14,10 +14,10 @@ description: Write a bonsai part: inline markdown syntax, document, editor or pr
 - feature = parts sharing one `name`, one module per part, each part optional
 - editor part never imports preview part, and the reverse
 - part = `(host) => void | Promise<void>`, `host` = the document or view, scoped to the part
-- every registration through `host`, `host.document` and their members is removed with the part, also after `await`
+- every registration through `host`, `host.document` and their members is removed with the part, also after `await`; one made after the part's `Dispose` is removed at once
 - anything outside bonsai (timers, workers, page listeners) → `host.add(dispose)`
 - `use` returns `Dispose`, install and remove any time, install order = hook order
-- act for an owner (agent, plugin) → `const me = host.scope(owner)`: same shape, edits carry `origin` = owner, `me.dispose()` removes all
+- act for an owner (agent, plugin) → `const me = host.scope(owner)`: same shape, edits carry `origin` = owner, `me.dispose()` removes all, and what is registered through `me` later at once
 - `use(part)` keeps the owner, `scope(owner)` starts a new one
 - thrown while `use` runs the part → `use` throws; later, in a handler, hook, transform or a rejected part → `document.on('error', ({ owner, error }) => …)`, the rest keeps running
 - user-triggerable action → `host.document.commands.register({ id, description, args, run })`, key → `editor.keys.bind('cmd b', id, args?)`, args JSON as `commands.run` takes them; acts on one view → `view: host`
