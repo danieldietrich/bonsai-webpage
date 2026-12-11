@@ -49,7 +49,7 @@ Load failure (malformed `#doc=`, unsupported or malformed URL, failed fetch, tim
 
 bonsai.md expands short forms wherever it loads a URL:
 - the hash (`#gist:…`);
-- a `<bonsai-extension>`'s `src` and its `<link rel="stylesheet" href>`;
+- a `<bonsai-extension>`'s `src` and its `<link rel="stylesheet" href>`, and an item of a document's front matter `bonsai: extensions:`;
 - a document's `<link rel="stylesheet" href>`;
 - `styles.register({ href })` of a root or an extension.
 

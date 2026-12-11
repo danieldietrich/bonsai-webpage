@@ -273,13 +273,24 @@ A document can change Bonsai while it is open, for example to turn the preview i
 <bonsai-extension src="gist:<user>/<gist-id>/slides.js"></bonsai-extension>
 ```
 
-Bonsai loads the extension's module and its `<style>` and `<link rel="stylesheet">` children. It doesn't show the declaration in the preview. When you remove the declaration, everything the extension added goes away. When you change it, Bonsai loads it again once you pause typing. The styles apply only to Bonsai's editor and preview, not to the rest of the page. Keep blank lines out of a declaration: a blank line ends the HTML in markdown.
+Or list them in the document's front matter:
+
+```markdown
+---
+bonsai:
+  extensions:
+  - https://example.com/slides.js
+  - gist:<user>/<gist-id>/slides.js
+---
+```
+
+Bonsai loads the extension's module and its `<style>` and `<link rel="stylesheet">` children. It doesn't show the declaration in the preview. When you remove the declaration, everything the extension added goes away. When you change it, Bonsai loads it again once you pause typing. The styles apply only to Bonsai's editor and preview, not to the rest of the page. Keep blank lines out of a declaration: a blank line ends the HTML in markdown. An extension listed in the front matter loads like a `<bonsai-extension>` with only `src`; use the element to give it attributes or styles.
 
 An extension runs code in Bonsai, like any HTML in a shared document. Open documents from people you trust.
 
 ### Front matter
 
-A block between two `---` lines at the very top of a document counts as metadata. It is hidden in the preview.
+A block between two `---` lines at the very top of a document counts as metadata. It is hidden in the preview. Bonsai reads it as YAML and uses the keys under `bonsai:`, so far `extensions:` (see Extensions); other keys, such as `title` or `author`, are for other tools. Bonsai understands the YAML front matter usually holds: nested keys and lists, `[a, b]`, quoted text and `|` or `>` text blocks. When it can't read the block, for example because of anchors (`&name`) or tabs as indentation, it loads none of the block's extensions, and the browser's console says which line it stopped at.
 
 ### Line breaks
 

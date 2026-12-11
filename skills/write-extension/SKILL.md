@@ -1,10 +1,18 @@
 ---
 name: write-extension
-description: Write a bonsai.md extension: a module or a document snippet that changes the running page, its editor, preview, styles or commands. Triggers: extend bonsai.md, slide deck, theme, <bonsai-extension>.
+description: Write a bonsai.md extension: a module or a document snippet that changes the running page, its editor, preview, styles or commands. Triggers: extend bonsai.md, slide deck, theme, <bonsai-extension>, front matter extensions.
 ---
 
 ## Declare
 - in a document → `<bonsai-extension src="https://…/extension.js"></bonsai-extension>`, or inline: `<bonsai-extension>` with one `<script type="module">`, `<style>`, `<link rel="stylesheet" href>` children
+- in a document's front matter → only `src`, same resolving and `gist:`; attributes, inline code, styles → `<bonsai-extension>`; YAML subset: https://bonsai.md/docs/markdown.md
+  ```yaml
+  ---
+  bonsai:
+    extensions:
+    - https://…/extension.js
+  ---
+  ```
 - in the page → `<bonsai-extension>` inside `<bonsai-root>`, with `src` or its children wrapped in one `<template>`: the browser runs and applies anything outside it
 - in a document → the `<template>` is optional, the same declaration works in both
 - no blank line inside a declaration: markdown ends the HTML there; longer code → `src`
