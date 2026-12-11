@@ -87,9 +87,10 @@ GitHub Gists have a shorter form:
 ```text
 https://bonsai.md/?#gist:<user>/<gist-id>
 https://bonsai.md/?#gist:<user>/<gist-id>/<file-name>
+https://bonsai.md/?#gist:<user>/<gist-id>@<revision>/<file-name>
 ```
 
-If you leave out the file name, you get the gist's first file. You always get its latest version.
+If you leave out the file name, you get the gist's first file. Without `@<revision>` you get its latest version; with it, that revision, named by its full 40-character hash. The same forms work in an extension's `src` and in a style sheet's `href`.
 
 Things to know:
 
@@ -269,6 +270,7 @@ A document can change Bonsai while it is open, for example to turn the preview i
 
 ```markdown
 <bonsai-extension src="https://example.com/slides.js"></bonsai-extension>
+<bonsai-extension src="gist:<user>/<gist-id>/slides.js"></bonsai-extension>
 ```
 
 Bonsai loads the extension's module and its `<style>` and `<link rel="stylesheet">` children. It doesn't show the declaration in the preview. When you remove the declaration, everything the extension added goes away. When you change it, Bonsai loads it again once you pause typing. The styles apply only to Bonsai's editor and preview, not to the rest of the page. Keep blank lines out of a declaration: a blank line ends the HTML in markdown.

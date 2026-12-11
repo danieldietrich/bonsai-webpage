@@ -10,7 +10,7 @@ Skills are instructions for agents, each a directory of markdown files; start wi
 - [Bonsai API overview](/docs/api.md): Map of the public exports of @bonsai/core, @bonsai/editor and @bonsai/preview, grouped by task.
 - [Embedding Bonsai](/docs/embedding-bonsai.md): Full reference for embedding the packages in a page: setup, theme, CSS contract, document, editor, preview, parts, syntax, widgets.
 - [Markdown dialect and AST](/docs/markdown.md): Bonsai's markdown dialect: CommonMark and GFM with math, footnotes and abbreviations, its deviations, and the AST.
-- [URL API and session state](/docs/url-api.md): bonsai.md's URL hash formats, query parameters, session state and history entries: the contract shared links depend on.
+- [URL API and session state](/docs/url-api.md): bonsai.md's URL hash formats, shorthand URLs (gist:), query parameters, session state and history entries: the contract shared links and extensions depend on.
 
 ## Skills
 

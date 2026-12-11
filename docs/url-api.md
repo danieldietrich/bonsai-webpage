@@ -1,5 +1,5 @@
 ---
-description: bonsai.md's URL hash formats, query parameters, session state and history entries: the contract shared links depend on.
+description: bonsai.md's URL hash formats, shorthand URLs (gist:), query parameters, session state and history entries: the contract shared links and extensions depend on.
 ---
 # URL API and session state
 
@@ -24,7 +24,7 @@ Hash formats, classified in this order (the hash is percent-decoded first; malfo
 
 - `#doc=<value>`: gzip + base64url JSON payload `{ content, parent?, source? }`; the `bonsai` script (`packages/app/public/bin/bonsai`, served at `https://bonsai.md/bin/bonsai`) builds it in the shell from a file or stdin with `bonsai c`, with `content` only, and prints the `content` of any `#doc=` link with `bonsai x`
 - `#<url>`: any hash that parses as an absolute URL is a remote markdown source; only `http:`/`https:` is fetched, any other scheme (`note:1`, `javascript:…`) is a load failure
-- `#gist:<user>/<id>[/<filename>]`: a `#<url>` that expands to `https://gist.githubusercontent.com/<user>/<id>/raw[/<filename>]` (latest revision; without filename GitHub serves the first file). `<user>` GitHub username, `<id>` lowercase hex, `<filename>` one path segment, percent-encoded when fetched. Malformed shorthand → load failure, nothing fetched.
+- `#gist:<user>/<id>[@<revision>][/<filename>]`: a `#<url>` in a [shorthand form](#shorthand-urls), expanded before it is fetched. Malformed shorthand → load failure, nothing fetched.
 - `#<id>`: anything else is an anchor, the id of an element in the preview. Loading continues with the session; the hash stays in the URL. With the preview on (split or full), the element is scrolled into view after the first render, unless the history entry remembers a scroll position (a reload); in edit mode nothing happens.
 
 A remote URL's own fragment (`#https://…/setup.md#install`) is an anchor in the loaded document: after loading, `install` is scrolled into view like an anchor hash. `fetch` drops it.
@@ -44,6 +44,31 @@ A shared document opens in full preview with the session cleared. Remote transfe
 Load failure (malformed `#doc=`, unsupported or malformed URL, failed fetch, timeout, size cap): `console.error`, empty document in edit mode, cached session document discarded, never shown.
 
 **Hash-only navigation.** A link differing from the open page only in its fragment (e.g. `https://bonsai.md/#gist:…` opened from a messenger into an existing iOS Safari tab) fires only `hashchange`, no reload. `packages/app/src/index.ts` registers `onUrlHashChange(() => location.reload(), hasElement)` so a new document hash goes through the normal load path. An anchor hash (a click on `[x](#intro)` or a footnote reference in the preview) never reloads: the browser scrolls to the element itself. `hasElement` checks the preview first, so a link to a raw HTML id that parses as a URL (`<a id="note:1">`) scrolls instead of failing to load and replacing the document. `clearUrl()` uses `replaceState`, which does not fire `hashchange`.
+
+## Shorthand URLs
+
+bonsai.md expands short forms wherever it loads a URL:
+- the hash (`#gist:…`);
+- a `<bonsai-extension>`'s `src` and its `<link rel="stylesheet" href>`;
+- a document's `<link rel="stylesheet" href>`;
+- `styles.register({ href })` of a root or an extension.
+
+| form | expands to |
+|---|---|
+| `gist:<user>/<id>` | `https://gist.githubusercontent.com/<user>/<id>/raw`: the gist's first file by name, latest revision |
+| `gist:<user>/<id>/<filename>` | `…/raw/<filename>`: that file, latest revision |
+| `gist:<user>/<id>@<revision>` | `…/raw/<revision>`: the first file of that revision |
+| `gist:<user>/<id>@<revision>/<filename>` | `…/raw/<revision>/<filename>`: that file of that revision |
+
+- `<user>`: a GitHub username, 1–39 letters, digits and `-`.
+- `<id>`: the gist's id, lowercase hex.
+- `<revision>`: the full 40-character lowercase hash of a gist revision (`git log` of the gist, or the gist's revisions page). GitHub doesn't accept a short one.
+- `<filename>`: one path segment, never `.` or `..`, percent-encoded when fetched.
+- A malformed `gist:` URL loads nothing: the hash fails to load, an extension fails naming the form, a stylesheet is left out.
+
+The latest revision is cached by GitHub for about 5 minutes; a pinned revision never changes. Relative URLs resolve against the expanded URL, so a file beside a pinned one is pinned too: `deck.css` next to `gist:user/id@<revision>/deck.js` loads from that revision.
+
+GitHub serves gist files as `text/plain`, which browsers refuse to import as a module. An extension whose `src` fails to import is fetched as text and imported from a blob URL instead. Such a module can't use relative imports, and its `import.meta.url` is a `blob:` URL; its relative `styles.register({ href })` still resolves against its `src`.
 
 ## Query parameters
 

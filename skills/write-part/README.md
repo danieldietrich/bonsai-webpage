@@ -7,4 +7,4 @@
 - The host a part receives is scoped to it: registrations through it are the part's, also after `await`, so an agent never collects disposers and a scope takes back everything an owner installed. A part returns nothing; `host.add` is the one way for resources outside bonsai.
 - Errors in code bonsai calls later go to `document.on('error')` with the owner, so one broken part can't stop the others or the render.
 - The removal test catches the most common runtime bug: a part that leaves listeners, decorations or DOM behind.
-- Signatures stay in the `.d.ts` files; the skill holds only what the types cannot say. References point to GitHub because `examples/` is not published.
+- Signatures stay in the type definitions (`src/**/types.ts`); the skill holds only what the types cannot say. References point to GitHub because `examples/` is not published.
