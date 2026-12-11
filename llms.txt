@@ -2,7 +2,7 @@
 
 > A distraction-free markdown editor framework (@bonsai/core, @bonsai/editor, @bonsai/preview) and the app at bonsai.md. Agents run inside the page: `document.querySelector('bonsai-root').bonsai` is the page's root, documents load extensions with `<bonsai-extension>`.
 
-Skills are instructions for agents, each a directory of markdown files; start with a skill's `SKILL.md`. `/skills/index.json` lists them as JSON. The packages `@bonsai/core`, `@bonsai/editor` and `@bonsai/preview` are importable by name in the page.
+Skills are instructions for agents, each a directory of markdown files; start with a skill's `SKILL.md`. `/skills/index.json` lists them as JSON. Code running in the bonsai.md page (extensions, injected scripts) imports `@bonsai/core`, `@bonsai/editor` and `@bonsai/preview` by name through the page's import map; they are not published to npm.
 
 ## Docs
 
