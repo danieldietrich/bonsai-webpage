@@ -18,6 +18,7 @@ export default (bonsai, attributes) => {
     bonsai.preview.transform((fragment) => { /* change the parsed HTML of every render */ });
     bonsai.document.commands.register({ id: 'deck.next', description: 'Shows the next slide.', run: () => {} });
     bonsai.keys.bind('cmd shift j', 'deck.next');
+    bonsai.styles.register({ href: new URL('deck.css', import.meta.url).href });
     bonsai.add(() => { /* undo what bonsai doesn't own */ });
 };
 ```
@@ -28,7 +29,9 @@ export default (bonsai, attributes) => {
 - preview markup → `bonsai.preview.transform`, behavior → listeners on `bonsai.preview.element` with `bonsai.add`, never DOM changes after `render`: write-part skill
 
 ## Style
-- `<style>` and `<link rel="stylesheet">` → scoped to the root with `@scope`, removed with the extension
+- the extension's own stylesheet → `bonsai.styles.register({ href: new URL('extension.css', import.meta.url).href })` in the module, the declaration stays one `src`; CSS text → `{ css }`
+- `<style>` and `<link rel="stylesheet">` children → for a document restyling an extension
+- every style → scoped to the root with `@scope`, in registration order, removed with the extension; a failed `href` → `bonsai.document.on('error')`
 - inside `@scope` selectors match within the root: `.bonsai-preview h1`, `:scope[mode="split"]` for the root itself; never `:root`, `body`, `@import`
 - contract → `--bonsai-*` properties, `.bonsai-editor`, `.bonsai-preview`, `.paper`, `.preview`, the root's `mode` attribute, `bonsai-widget[kind]`, `data-source-line`, heading ids, `::highlight(name)`; everything else is private
 - a `<link>` host sends CORS headers, `url()` inside resolves against the stylesheet

@@ -4,7 +4,7 @@ description: Act as an agent inside a running bonsai.md page: read and edit the 
 ---
 
 ## Entry
-- root → `const bonsai = document.querySelector('bonsai-root').bonsai`, every `<bonsai-root>` holds its own, no global; members `document`, `editor`, `preview`, `mode`, `keys`, `on`, `use`, `scope`, `extensions`
+- root → `const bonsai = document.querySelector('bonsai-root').bonsai`, every `<bonsai-root>` holds its own, no global; members `document`, `editor`, `preview`, `mode`, `keys`, `styles`, `on`, `use`, `scope`, `extensions`
 - capabilities → `bonsai.document.commands.list()`: ids, descriptions, argument schemas
 - syntax → `bonsai.document.syntax.list()`, widget kinds → `bonsai.document.widgets.list()`
 - skills: `https://bonsai.md/skills/<name>/SKILL.md` for `write-part`, `write-widget`, `write-extension`, `embed-bonsai`; all of them → `/skills/index.json`
