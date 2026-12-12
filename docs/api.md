@@ -12,13 +12,13 @@ This is a map of the public exports. The full reference, with examples and pitfa
 ```ts
 import { bonsaiSyntax, createDocument } from '@bonsai/core';
 import { createEditor, format, softBreak, autoClose, autoIndent, indentOutdent } from '@bonsai/editor';
-import { createPreview, katex } from '@bonsai/preview';
+import { createPreview } from '@bonsai/preview';
 
 const doc = createDocument({ text: '# Hello', syntax: bonsaiSyntax });
 const editor = createEditor(paper, doc, {
     parts: [format({ bold: 'cmd b', italic: 'cmd i' }), softBreak, autoClose, autoIndent, indentOutdent({ indent: 'tab', outdent: 'shift tab' })],
 });
-const preview = createPreview(previewElement, doc, { parts: [katex], delay: 200 });
+const preview = createPreview(previewElement, doc, { delay: 200 });
 ```
 
 ## `@bonsai/core`
@@ -41,7 +41,7 @@ const preview = createPreview(previewElement, doc, { parts: [katex], delay: 200 
 
 | area | exports |
 |---|---|
-| syntax | `bonsaiSyntax` (GFM, math, footnotes, abbreviations), `gfmSyntax`; `autolinks`, `math`, `footnotes`, `abbreviations`; `Syntax` and its rule types |
+| syntax | `gfmSyntax` (a document's default), `bonsaiSyntax` (GFM, math, footnotes, abbreviations); `autolinks`, `math`, `footnotes`, `abbreviations`; `Syntax` and its rule types |
 | AST | `MarkdownDocument`, block and inline types, `LinePosition`, `isVerbatimLeaf` |
 | text changes | `diffText`, `mapOffset`, `mapRanges` |
 | key display | `formatBinding('cmd b')` → `⌘B` |
@@ -75,7 +75,7 @@ Handlers, hooks, transforms, node attributes, syntax rules and widgets that thro
 | `keys.bind(binding, commandId, args?)` | run a document command, with JSON arguments, on a key in the editor |
 | `on('keydown' \| 'input' \| 'selection' \| 'destroy', handler)` | handlers returning `true` handle the event |
 
-- Built-in parts: `format` (commands `format.bold`, `format.italic`), `softBreak` (`softBreak`), `autoClose` (`code.wrap`, `math.wrap`, `fence.close`), `autoIndent`, `indentOutdent` (`indent`, `outdent`), `codeHighlight` (highlight.js, see below). Without parts the editor only does undo and redo.
+- Built-in parts: `format` (commands `format.bold`, `format.italic`), `softBreak` (`softBreak`), `autoClose` (`code.wrap`, `math.wrap`, `fence.close`), `autoIndent`, `indentOutdent` (`indent`, `outdent`). Without parts the editor only does undo and redo.
 - Widgets float over their fence in a layer outside the editor element; the fence stays text.
 
 ### `@bonsai/preview`
@@ -89,9 +89,7 @@ Handlers, hooks, transforms, node attributes, syntax rules and widgets that thro
 | `transform(fragment => …)` | change the parsed HTML of every render before the diff |
 | `on('render' \| 'destroy', handler)` | `render` after a render changed the DOM |
 
-- `katex` loads KaTeX (a peer dependency) with its mhchem extension (`\ce`, `\pu`) the first time a render contains math.
-- `mermaid` renders ```` ```mermaid ```` fences as diagrams with Mermaid (a peer dependency), loaded with the first diagram, colored with the `--bonsai-color-*` properties.
-- `codeHighlight`, in the editor and in the preview, highlights fenced code with highlight.js (a peer dependency of `@bonsai/core`) by the info string's first word, in the languages GitHub highlights; each grammar loads with the first code in its language, colors come from `.hljs-*` rules themed with `--bonsai-color-code-*`.
+- No built-in parts and no third-party dependencies: math renders as its TeX source in `.math-inline` / `.math-block`, fenced code as plain text. bonsai.md typesets math with KaTeX, draws Mermaid diagrams and highlights code with highlight.js in its own parts ([packages/app/src/features/](https://github.com/danieldietrich/bonsai/tree/main/packages/app/src/features)), models for parts that do the same.
 - Render tree: `element`, `isRenderElement`, `RenderNode` (`{ tag, attributes, children }`, `{ text }` or `{ raw }`). A hook returns render nodes, or `undefined` to keep the default, including changes made to `context.default()`.
 - `renderPreviewHTML(document.ast, { hooks })` renders without a live element.
 - Raw HTML from the document reaches the page as written; `<script>` stays inert. Pages showing untrusted documents install a cleaning transform such as `examples/security/sanitize.ts`.

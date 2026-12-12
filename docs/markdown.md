@@ -3,7 +3,7 @@ description: Bonsai's markdown dialect: CommonMark and GFM with math, footnotes 
 ---
 # Markdown dialect and AST
 
-CommonMark 0.31.2 + GFM (tables, task lists, strikethrough, extended autolinks) + KaTeX math (`$$…$$` blocks, `$…$` inline) + footnotes and abbreviations: bonsai's dialect, a document's default syntax (`bonsaiSyntax`). Conformance is ratcheted against the spec examples with the default bundle (`packages/preview/test/spec-conformance.test.ts`): every CommonMark and GFM example passes except the documented deviations in `test/fixtures/spec-deviations.json`. The detailed test inventory is in [test/OVERVIEW.md](https://github.com/danieldietrich/bonsai/blob/main/test/OVERVIEW.md).
+CommonMark 0.31.2 + GFM (tables, task lists, strikethrough, extended autolinks) + math (`$$…$$` blocks, `$…$` inline, typeset by KaTeX in bonsai.md) + footnotes and abbreviations: bonsai's dialect, the syntax of bonsai.md (`bonsaiSyntax`). A document of `createDocument` parses CommonMark + GFM (`gfmSyntax`) unless given `syntax: bonsaiSyntax`; `$$` math blocks are built in either way. Conformance is ratcheted against the spec examples with bonsai's dialect (`packages/preview/test/spec-conformance.test.ts`): every CommonMark and GFM example passes except the documented deviations in `test/fixtures/spec-deviations.json`. The detailed test inventory is in [test/OVERVIEW.md](https://github.com/danieldietrich/bonsai/blob/main/test/OVERVIEW.md).
 
 ## Deviations and extensions
 

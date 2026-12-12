@@ -7,9 +7,9 @@ Bonsai is three small packages that can be used on their own or together:
 
 | package | what it gives you | depends on |
 |---|---|---|
-| `@bonsai/core` | `createDocument`: the kernel holding markdown text, syntax, AST, undo history, commands and widgets, without DOM; CommonMark + GFM parser, syntax and bundles | `highlight.js` (peer, loaded only by `codeHighlight`) |
+| `@bonsai/core` | `createDocument`: the kernel holding markdown text, syntax, AST, undo history, commands and widgets, without DOM; CommonMark + GFM parser, syntax and bundles | |
 | `@bonsai/editor` | `createEditor`: a markdown editor on a `contenteditable` element that shows styled source | `@bonsai/core` |
-| `@bonsai/preview` | `createPreview`: markdown rendered as read-only HTML through a render tree, with math through KaTeX, diagrams through Mermaid and code highlighting | `@bonsai/core`, `katex` (peer, only for `katex`), `mermaid` (peer, only for `mermaid`) |
+| `@bonsai/preview` | `createPreview`: markdown rendered as read-only HTML through a render tree | `@bonsai/core` |
 
 Editor and preview are views of a document. They don't depend on each other: both attach to the same document, which holds the text and the syntax, and each follows its changes (see [Quick start](#quick-start)). An app that only embeds the editor never loads preview code. Agents and apps change the document directly, and every attached view follows.
 
@@ -62,12 +62,6 @@ Colors and fonts come from custom properties. The packages define no fallback va
     --bonsai-color-border: #ccc;   /* preview tables, rules, editor widget overlays */
     --bonsai-color-link: #36c;
     --bonsai-color-surface: #fff;  /* background of widget overlays in the editor */
-    --bonsai-color-code-keyword: #8a4f7d;  /* code highlighting, see below */
-    --bonsai-color-code-string: #4f7a45;
-    --bonsai-color-code-number: #a3542e;
-    --bonsai-color-code-title: #3f6a8a;    /* function and class names */
-    --bonsai-color-code-type: #86641f;     /* types, built-ins, attributes */
-    --bonsai-color-code-comment: #888;
     --bonsai-font-serif: Georgia, serif;
     --bonsai-font-sans: system-ui, sans-serif;
     --bonsai-font-mono: ui-monospace, monospace;
@@ -85,23 +79,15 @@ Page styles, themes and extensions may rely on these, and they change only with 
 - `data-source-line` on the preview's block elements;
 - `::highlight(<name>)` for the editor's decorations (`api.decorations.set(name, ranges)`).
 
-Everything else is private and changes without notice: class names inside the views (`.md-*`, `.html-inline-*`, `.hljs-*`, `.math-*`), the elements the renderers emit, the widget layer. bonsai.md adds its root to the contract ([features.md, Styles](https://github.com/danieldietrich/bonsai/blob/main/docs/features.md#styles)).
+Everything else is private and changes without notice: class names inside the views (`.md-*`, `.html-inline-*`, `.math-*`), the elements the renderers emit, the widget layer. bonsai.md adds its root to the contract ([features.md, Styles](https://github.com/danieldietrich/bonsai/blob/main/docs/features.md#styles)).
 
-### KaTeX
+### Math, diagrams and code highlighting
 
-If you use the preview's `katex` part, install `katex` next to `@bonsai/preview`. The part loads it with a dynamic `import()` the first time a render contains math, so pages without math never download it. It also loads KaTeX's mhchem extension (`\ce` for chemistry, `\pu` for units), which ships with `katex`.
-
-### Mermaid
-
-If you use the preview's `mermaid` part, install `mermaid` next to `@bonsai/preview`. The part loads it with a dynamic `import()` the first time a render contains a ```` ```mermaid ```` fence and renders each fence as a `<figure class="mermaid">` with the SVG. Diagrams take the preview's `--bonsai-color-text`, `-surface`, `-dimmed`, the `--bonsai-color-code-*` colors for pie slices and `--bonsai-font-sans`; without the color properties, mermaid's default theme. Fences show their code until their diagram has rendered. The editor colors Mermaid source with `codeHighlight`. Mermaid 12 requires `katex ^0.18`; with the `katex` extension on KaTeX 0.19, npm installs a second KaTeX for Mermaid unless an `overrides` entry (`"mermaid": { "katex": "^0.19.1" }`) points Mermaid at yours, as bonsai.md does.
-
-### Code highlighting
-
-The editor's and the preview's `codeHighlight` parts highlight fenced code with highlight.js, a peer dependency of `@bonsai/core` that npm installs with it. The info string's first word picks the grammar, in any case, by the names and aliases GitHub uses for the 144 languages it highlights that highlight.js has a grammar for (`js`, `py`, `shell` for Bash, `console` for a shell session), and Mermaid with bonsai's own grammar. The grammar table and highlight.js's core load with the first fenced code that has a language, each grammar with the first code in its language; the code shows plain until then. Tokens get highlight.js's classes (`hljs-keyword`); `editor.css` and `preview.css` color them with the `--bonsai-color-code-*` properties.
+The packages have no third-party dependencies and no parts for these. Math renders as its TeX source in `.math-inline` and `.math-block`, fenced code as plain text. A part adds them with a library it loads with a dynamic `import()` the first time it is needed (see [5.2](#52-preview-parts) and [6.4](#64-preview-render-hooks)): preview render hooks on `inline-math`, `math-block` or `code-block:<language>`, and `api.nodes.code` in the editor (see [4.4](#44-writing-a-part)). bonsai.md typesets math with KaTeX, draws Mermaid diagrams and highlights fenced code with highlight.js this way; its parts in [packages/app/src/features/](https://github.com/danieldietrich/bonsai/tree/main/packages/app/src/features) are models.
 
 ### Untrusted documents
 
-The preview inserts a document's raw HTML as written, event handlers included (see [5.5](#55-raw-html-and-sanitizing)). A page showing documents it doesn't trust installs a sanitizing part. With a Content Security Policy, the packages need `style-src 'unsafe-inline'`: the renderers and KaTeX emit `style` attributes.
+The preview inserts a document's raw HTML as written, event handlers included (see [5.5](#55-raw-html-and-sanitizing)). A page showing documents it doesn't trust installs a sanitizing part. With a Content Security Policy, the packages need `style-src 'unsafe-inline'`: the renderers emit `style` attributes, and so does KaTeX.
 
 ---
 
@@ -114,17 +100,17 @@ The preview inserts a document's raw HTML as written, event handlers included (s
 ```
 
 ```ts
-import { createDocument } from '@bonsai/core';
+import { bonsaiSyntax, createDocument } from '@bonsai/core';
 import { createEditor, format, softBreak, autoClose, autoIndent, indentOutdent } from '@bonsai/editor';
-import { createPreview, katex } from '@bonsai/preview';
+import { createPreview } from '@bonsai/preview';
 import '@bonsai/editor/editor.css';
 import '@bonsai/preview/preview.css';
 
 // One document: text, syntax, AST and undo history. Both views attach to it.
-const doc = createDocument({ text: '# Hello\n\nType **markdown** here, math like $e^{i\\pi} = -1$.' });
+// bonsaiSyntax adds $…$ math, footnotes and abbreviations to CommonMark + GFM.
+const doc = createDocument({ text: '# Hello\n\nType **markdown** here, math like $e^{i\\pi} = -1$.', syntax: bonsaiSyntax });
 
 createPreview(document.querySelector<HTMLElement>('#preview')!, doc, {
-    parts: [katex],
     delay: 200, // render 200 ms after the last change, bonsai.md's typing debounce
 });
 
@@ -139,7 +125,7 @@ createEditor(document.querySelector<HTMLElement>('#editor')!, doc, {
 });
 ```
 
-`createEditor` doesn't make the element editable, so put `contenteditable="true"` on it yourself. The preview follows the document by itself: it renders on creation and after every text change. Without a `syntax` option, the document parses with `bonsaiSyntax` (see [3.5](#35-syntax-and-parsing)). The document parses each text version once, and both views read that AST.
+`createEditor` doesn't make the element editable, so put `contenteditable="true"` on it yourself. The preview follows the document by itself: it renders on creation and after every text change. Without a `syntax` option, the document parses CommonMark + GFM (`gfmSyntax`, see [3.5](#35-syntax-and-parsing)); the math shows as its source until a part typesets it (see [Math, diagrams and code highlighting](#math-diagrams-and-code-highlighting)). The document parses each text version once, and both views read that AST.
 
 The full demo, including a proofreading part and `@user` / `#123` references split into syntax, editor and preview parts, is in `examples/` (`npm run examples`).
 
@@ -156,7 +142,7 @@ Public API is what `@bonsai/core` exports. `@bonsai/core/internal` holds helpers
 ```ts
 interface DocumentOptions {
     text?: string;                         // markdown, line endings normalized; default ''
-    syntax?: readonly Syntax[];  // syntax in order; default bonsaiSyntax
+    syntax?: readonly Syntax[];  // syntax in order; default gfmSyntax
 }
 ```
 
@@ -287,7 +273,7 @@ const dispose = doc.use(wordCount(statusElement));
 
 - The parser handles CommonMark + GFM tables, task lists and strikethrough, plus bonsai's block syntax: `$$…$$` math blocks, front matter, and allowlisted inline HTML spans.
 - A `Syntax` adds the rest. `gfmSyntax`: extended autolinks (`autolinks`). `bonsaiSyntax`: those plus `math` (`$…$`), `footnotes` and `abbreviations`.
-- A document's syntax is `bonsaiSyntax` by default. `createDocument({ syntax })` replaces it: `createDocument({ syntax: gfmSyntax })` reads plain GFM, `createDocument({ syntax: [...bonsaiSyntax, references] })` extends bonsai's dialect.
+- A document's syntax is `gfmSyntax` by default. `createDocument({ syntax })` replaces it: `createDocument({ syntax: bonsaiSyntax })` reads bonsai's dialect, `createDocument({ syntax: [...bonsaiSyntax, references] })` extends bonsai's dialect.
 - `doc.syntax.register(syntax)` adds a syntax after the current ones at run time; its name must be new. Its `Dispose` removes it. Both re-parse the text, fire `'syntax'`, and the views render again. `doc.syntax.list()` returns the syntax in order, as registered.
 - `doc.syntax.parse(source)` parses any text with the document's syntax, cached by text.
 - The document normalizes `\r\n` and `\r` to `\n` in `text` and in every `insert`. All offsets refer to the normalized text, so normalize text that enters your code from elsewhere before you compute offsets in it.
@@ -387,7 +373,6 @@ Without parts, the editor only responds to undo and redo. Add what you need:
 | `autoClose` | `code.wrap`, `math.wrap`, `fence.close` (unbound) | auto-closes `` ` `` (not before a word, not when it closes a code span) and `(` `[` `{`, types over closers, wraps a selection in code or math on `` ` `` / `$`, completes HTML closing tags and code/math fences that need a closer |
 | `autoIndent` | | ↩ continues list and blockquote prefixes; on an empty line it leaves the innermost level |
 | `indentOutdent({ indent, outdent })` | `indent`, `outdent` | indents or outdents by 2 spaces; on a list item it nests under the previous item or moves up to the parent list |
-| `codeHighlight` | | colors fenced code by language with highlight.js (see [Code highlighting](#code-highlighting)) |
 
 The options of `format` and `indentOutdent` are key bindings (see [3.8](#38-key-binding-strings)). Their commands are registered on the document, so agents run them by id too: `doc.commands.run('format.bold')` toggles bold on the editor's selection.
 
@@ -500,13 +485,13 @@ It returns a `PreviewAPI`, a `View` attached to `doc`:
 
 ```ts
 import { createDocument } from '@bonsai/core';
-import { createPreview, katex } from '@bonsai/preview';
+import { createPreview } from '@bonsai/preview';
 
-const doc = createDocument({ text: '# Hello $x^2$' });
-const preview = createPreview(element, doc, { parts: [katex] });
+const doc = createDocument({ text: '# Hello' });
+const preview = createPreview(element, doc);
 ```
 
-Built-in parts: `katex` (math, see [KaTeX](#katex)), `mermaid` (diagrams, see [Mermaid](#mermaid)) and `codeHighlight` (fenced code as highlight.js spans in the `<code>`, through a `code-block` render hook, see [Code highlighting](#code-highlighting)).
+The preview has no built-in parts (see [Math, diagrams and code highlighting](#math-diagrams-and-code-highlighting)).
 
 The preview follows its document: it renders on creation, after every text change (`delay` ms after the last one), and when the syntax, the widget kinds, its hooks or its transforms change. A preview that is in the page but not visible skips rendering; call `update()` when you show it. A render whose HTML equals the last patch's leaves the DOM alone: changes a script in the page made to the preview stay until the document, the hooks or the transforms change.
 
@@ -536,7 +521,7 @@ export const externalLinks: Part<PreviewAPI> = (api) => {
 };
 ```
 
-If a part needs a third-party library, load it with a dynamic `import()` the first time it is needed, as `katex` does.
+If a part needs a third-party library, load it with a dynamic `import()` the first time it is needed, as bonsai.md's [`katex`](https://github.com/danieldietrich/bonsai/blob/main/packages/app/src/features/katex.ts) does.
 
 ### 5.3 Scroll sync anchors
 
@@ -566,7 +551,7 @@ A markdown document may contain any HTML, and the preview inserts it as written:
 ```ts
 import { sanitize } from './security/sanitize';
 
-const preview = createPreview(element, doc, { parts: [sanitize, katex] });
+const preview = createPreview(element, doc, { parts: [sanitize] });
 ```
 
 Its rules and reasons are in [security.md](https://github.com/danieldietrich/bonsai/blob/main/docs/security.md). Code inserting `renderPreviewHTML` output itself cleans it with the example's `cleanHtml`.
@@ -615,7 +600,7 @@ interface Syntax {
 }
 ```
 
-The order of the syntax matters: rules of the same kind run in it. The built-in `autolinks`, `math`, `footnotes` and `abbreviations` (`packages/core/src/extensions/`) are written on this API. They convert their matches to typed AST nodes (`inline-math`, `footnote-reference`, …), which both views render themselves.
+The order of the syntax matters: rules of the same kind run in it. The built-in `autolinks`, `math`, `footnotes` and `abbreviations` ([`packages/core/src/syntax/`](https://github.com/danieldietrich/bonsai/tree/main/packages/core/src/syntax)) are written on this API. They convert their matches to typed AST nodes (`inline-math`, `footnote-reference`, …), which both views render themselves.
 
 ### 6.1 Inline syntax
 
@@ -674,7 +659,7 @@ export const referencesEditor: Part<EditorAPI> = (api) => {
 };
 ```
 
-- `api.nodes.code((code, language) => runs)` wraps the text of fenced code in spans: it receives a fenced block's code without its fences and the info string's first word, and returns runs `{ text, classes }` (the class attributes of the tokens the text is nested in, outer first) whose texts join to the code, `undefined` to leave it plain, or a promise while it gets ready (a grammar loading): the editor renders again when the promise settles. The editor reopens a token's spans on every line, so the text stays the source. One function per editor; it throws for runs that don't join to the code. The built-in `codeHighlight` is `api.nodes.code` with highlight.js.
+- `api.nodes.code((code, language) => runs)` wraps the text of fenced code in spans: it receives a fenced block's code without its fences and the info string's first word, and returns runs `{ text, classes }` (the class attributes of the tokens the text is nested in, outer first) whose texts join to the code, `undefined` to leave it plain, or a promise while it gets ready (a grammar loading): the editor renders again when the promise settles. The editor reopens a token's spans on every line, so the text stays the source. One function per editor; it throws for runs that don't join to the code. bonsai.md's `codeHighlight` is `api.nodes.code` with highlight.js.
 
 ### 6.4 Preview render hooks
 
