@@ -142,7 +142,7 @@ Public API is what `@bonsai/core`, `@bonsai/view`, `@bonsai/editor` and `@bonsai
 
 ```ts
 interface DocumentOptions {
-    text?: string;                         // markdown, line endings normalized; default ''
+    text?: string;               // markdown, line endings normalized; default ''
     syntax?: readonly Syntax[];  // syntax in order; default gfmSyntax
 }
 ```
