@@ -24,7 +24,7 @@ description: Write a bonsai part: inline markdown syntax, document, editor or pr
 - react to text change → `host.document.on('change', ({ changes, origin }) => …)`, skip own `origin`
 - markdown structure → syntax only, parts read `document.ast`, `document.positionAt(offset)`, `document.isVerbatim(offset)`
 - block-level UI → write-widget skill, syntax adds no block syntax
-- import `@bonsai/core`, `@bonsai/editor`, `@bonsai/preview`, never `@bonsai/core/internal`
+- import `@bonsai/core`, `@bonsai/view`, `@bonsai/editor`, `@bonsai/preview`, never `@bonsai/core/internal` or `@bonsai/view/internal`
 
 ## Test
 | part | assert |

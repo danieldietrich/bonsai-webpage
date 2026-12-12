@@ -3,13 +3,14 @@ description: Full reference for embedding the packages in a page: setup, theme, 
 ---
 # Embedding Bonsai
 
-Bonsai is three small packages that can be used on their own or together:
+Bonsai is four small packages that can be used on their own or together:
 
 | package | what it gives you | depends on |
 |---|---|---|
 | `@bonsai/core` | `createDocument`: the kernel holding markdown text, syntax, AST, undo history, commands and widgets, without DOM; CommonMark + GFM parser, syntax and bundles | |
-| `@bonsai/editor` | `createEditor`: a markdown editor on a `contenteditable` element that shows styled source | `@bonsai/core` |
-| `@bonsai/preview` | `createPreview`: markdown rendered as read-only HTML through a render tree | `@bonsai/core` |
+| `@bonsai/view` | `formatBinding`: key bindings as they read on the keyboard; helpers the views share | `@bonsai/core` |
+| `@bonsai/editor` | `createEditor`: a markdown editor on a `contenteditable` element that shows styled source | `@bonsai/core`, `@bonsai/view` |
+| `@bonsai/preview` | `createPreview`: markdown rendered as read-only HTML through a render tree | `@bonsai/core`, `@bonsai/view` |
 
 Editor and preview are views of a document. They don't depend on each other: both attach to the same document, which holds the text and the syntax, and each follows its changes (see [Quick start](#quick-start)). An app that only embeds the editor never loads preview code. Agents and apps change the document directly, and every attached view follows.
 
@@ -135,7 +136,7 @@ The full demo, including a proofreading part and `@user` / `#123` references spl
 
 Core is the kernel: a **document** holding markdown text, its syntax, the parsed AST, undo history, commands and widgets, without DOM. Views (the editor, the preview, your own) attach to it; agents and apps edit it directly.
 
-Public API is what `@bonsai/core` exports. `@bonsai/core/internal` holds helpers shared by bonsai's own packages; it is not public API and changes without notice.
+Public API is what `@bonsai/core`, `@bonsai/view`, `@bonsai/editor` and `@bonsai/preview` export. `@bonsai/core/internal` and `@bonsai/view/internal` hold helpers shared by bonsai's own packages; they are not public API and change without notice.
 
 ### 3.1 `createDocument(options)`
 
@@ -309,10 +310,10 @@ doc.isVerbatim(7);                              // also strictly inside code spa
 
 ### 3.8 Key binding strings
 
-Bindings are strings like `'cmd b'` or `'shift tab'`. Modifiers are `cmd` (or `meta`), `ctrl`, `shift` and `alt`, with the key last (`space` means the space bar). `cmd` means ⌘ on a Mac and Ctrl elsewhere. Every modifier must match exactly, so `'cmd b'` doesn't fire for ⇧⌘B. The editor binds them with `keys.bind` (see [4.2](#42-editorapi)).
+Bindings are strings like `'cmd b'` or `'shift tab'`. Modifiers are `cmd` (or `meta`), `ctrl`, `shift` and `alt`, with the key last (`space` means the space bar). `cmd` means ⌘ on a Mac and Ctrl elsewhere. Every modifier must match exactly, so `'cmd b'` doesn't fire for ⇧⌘B. The editor binds them with `keys.bind` (see [4.2](#42-editorapi)). `formatBinding` from `@bonsai/view` shows a binding as it reads on the keyboard.
 
 ```ts
-import { formatBinding } from '@bonsai/core';
+import { formatBinding } from '@bonsai/view';
 
 formatBinding('shift cmd p'); // '⇧⌘P' on a Mac
 ```

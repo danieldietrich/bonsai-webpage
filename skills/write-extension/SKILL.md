@@ -34,7 +34,7 @@ export default (bonsai, attributes) => {
 - `bonsai` → the root scoped to the extension: everything through it goes away when the declaration does
 - async setup → return the promise, the extension is `loading` until it settles
 - a host serving code as text (gists) → imported from its text: no relative imports, `import.meta.url` is `blob:`; one file, or absolute imports
-- packages → `import { formatBinding } from '@bonsai/core'`, also `@bonsai/editor`, `@bonsai/preview`: the instances the page runs
+- packages → `import { formatBinding } from '@bonsai/view'`, also `@bonsai/core`, `@bonsai/editor`, `@bonsai/preview`: the instances the page runs
 - never keep state on `window` against reloading: a changed declaration uninstalls, then installs again
 - preview markup → `bonsai.preview.transform`, behavior → listeners on `bonsai.preview.element` with `bonsai.add`, never DOM changes after `render`: write-part skill
 

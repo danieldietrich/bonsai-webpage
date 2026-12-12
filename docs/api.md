@@ -1,9 +1,9 @@
 ---
-description: Map of the public exports of @bonsai/core, @bonsai/editor and @bonsai/preview, grouped by task.
+description: Map of the public exports of @bonsai/core, @bonsai/view, @bonsai/editor and @bonsai/preview, grouped by task.
 ---
 # Bonsai API overview
 
-`@bonsai/core` is the kernel: a document holding markdown text, syntax, AST, undo history, commands and widgets, without DOM. `@bonsai/editor` and `@bonsai/preview` are views: they attach to a document and don't depend on each other. Every registration returns a `Dispose` and works any time, so agents extend and shrink bonsai while the user writes. Three primitives carry it: a **part** is a function installed with `use`, a **scope** is the document or a view for one owner, and every registration through a scope belongs to its owner, removed together, its errors reported with the owner.
+`@bonsai/core` is the kernel: a document holding markdown text, syntax, AST, undo history, commands and widgets, without DOM. `@bonsai/editor` and `@bonsai/preview` are views: they attach to a document and don't depend on each other. `@bonsai/view` holds what views share. Every registration returns a `Dispose` and works any time, so agents extend and shrink bonsai while the user writes. Three primitives carry it: a **part** is a function installed with `use`, a **scope** is the document or a view for one owner, and every registration through a scope belongs to its owner, removed together, its errors reported with the owner.
 
 This is a map of the public exports. The full reference, with examples and pitfalls, is [embedding-bonsai.md](embedding-bonsai.md). Agents read the skills, listed in [/skills/index.json](/skills/index.json) and [/llms.txt](/llms.txt).
 
@@ -44,7 +44,6 @@ const preview = createPreview(previewElement, doc, { delay: 200 });
 | syntax | `gfmSyntax` (a document's default), `bonsaiSyntax` (GFM, math, footnotes, abbreviations); `autolinks`, `math`, `footnotes`, `abbreviations`; `Syntax` and its rule types |
 | AST | `MarkdownDocument`, block and inline types, `LinePosition`, `isVerbatimLeaf` |
 | text changes | `diffText`, `mapOffset`, `mapRanges` |
-| key display | `formatBinding('cmd b')` → `⌘B` |
 | types | `View`, `Part`, `Scope`, `Dispose`, `Command`, `Widget`, `WidgetContext`, `DocumentSyntax`, `TextChange`, `TextRange`, `ChangeEvent`, `EditOptions` |
 
 AST rules:
@@ -54,7 +53,15 @@ AST rules:
 
 A `Syntax` holds syntax only: `name`, `text`, `trigger` and `definition` rules, `verbatim` node types. Syntax can't add blocks; interactive blocks are widgets.
 
-`@bonsai/core/internal` shares parsing, DOM patching, HTML escaping, slugs and key matching between bonsai's packages. It is not public API.
+`@bonsai/core/internal` shares parsing and document ownership between bonsai's packages. It is not public API.
+
+## `@bonsai/view`
+
+| area | exports |
+|---|---|
+| key display | `formatBinding('cmd b')` → `⌘B` |
+
+`@bonsai/view/internal` shares key matching, DOM patching, HTML escaping, slugs and the widget mounter between bonsai's packages. It is not public API.
 
 ## Views
 
