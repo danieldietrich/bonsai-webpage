@@ -24,5 +24,5 @@ const preview = createPreview(previewElement, doc, { parts: [mentionsPreview], d
 - math typesetting, diagrams, code highlighting → none built in, math and code show as source; a part with a library loaded by dynamic `import()`: preview render hooks on `inline-math`, `math-block`, `code-block:<language>`, editor `api.nodes.code`; bonsai.md's KaTeX, Mermaid and highlight.js parts as models: https://github.com/danieldietrich/bonsai/tree/main/packages/app/src/features
 - styles → import `@bonsai/editor/editor.css`, `@bonsai/preview/preview.css`, define `--bonsai-color-text`, `-dimmed`, `-muted`, `-border`, `-link`, `-surface`, `--bonsai-font-serif`, `-sans`, `-mono`, no fallback exists
 - untrusted documents → `sanitize` preview part: https://github.com/danieldietrich/bonsai/blob/main/examples/security/sanitize.ts
-- custom behavior → write-part skill, interactive UI → write-widget skill
+- custom behavior → write-part skill, interactive UI → write-widget skill, a new way to show the document → write-view skill
 - full reference, theme and CSS contract → `https://bonsai.md/docs/embedding-bonsai.md`, exports by task → `https://bonsai.md/docs/api.md`

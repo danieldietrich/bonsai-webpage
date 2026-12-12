@@ -59,13 +59,14 @@ A `Syntax` holds syntax only: `name`, `text`, `trigger` and `definition` rules, 
 
 | area | exports |
 |---|---|
+| custom views | `createViewHost(element, document, { members, parts })` → `{ view, add }`: `members(owner)` adds the view's own members per owner (`ViewOwner`: `owner`, `add`, `guard`), the host the rest of `View`; `add(cleanup)` runs at `destroy()`; types `ViewHost`, `ViewHostOptions`, `ViewMembers`, `ViewOwner` |
 | key display | `formatBinding('cmd b')` → `⌘B` |
 
 `@bonsai/view/internal` shares key matching, DOM patching, HTML escaping, slugs and the widget mounter between bonsai's packages. It is not public API.
 
 ## Views
 
-Both views implement `View`: `element`, `document`, `reveal(offset)`, `visibleRange()`, `scrollAnchors()`, `lastFocused()`, `use(part)`, `scope(owner)`, `on(event, handler)`, `destroy()`. A part is `Part<View>`: `(view) => void | Promise<void>` with the view scoped to the part, whose `document` is scoped with it; everything registered through them is removed with the part, also after `await`, cleanups outside bonsai go through `view.add`. `destroy()` removes every part, scope and registration of the view.
+Every view implements `View`, built on `createViewHost`: `element`, `document`, `reveal(offset)`, `visibleRange()`, `scrollAnchors()`, `lastFocused()`, `use(part)`, `scope(owner)`, `on(event, handler)`, `destroy()`. A part is `Part<View>`: `(view) => void | Promise<void>` with the view scoped to the part, whose `document` is scoped with it; everything registered through them is removed with the part, also after `await`, cleanups outside bonsai go through `view.add`. `destroy()` removes every part, scope and registration of the view.
 
 Handlers, hooks, transforms, node attributes, syntax rules and widgets that throw are reported as the document's `error` with their owner; bonsai carries on (a hook keeps the default rendering). What throws while `use` runs a part throws to the caller.
 

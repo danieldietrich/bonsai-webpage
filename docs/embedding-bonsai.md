@@ -8,7 +8,7 @@ Bonsai is four small packages that can be used on their own or together:
 | package | what it gives you | depends on |
 |---|---|---|
 | `@bonsai/core` | `createDocument`: the kernel holding markdown text, syntax, AST, undo history, commands and widgets, without DOM; CommonMark + GFM parser, syntax and bundles | |
-| `@bonsai/view` | `formatBinding`: key bindings as they read on the keyboard; helpers the views share | `@bonsai/core` |
+| `@bonsai/view` | `createViewHost`: what every view is built on, for views of your own; `formatBinding`: key bindings as they read on the keyboard | `@bonsai/core` |
 | `@bonsai/editor` | `createEditor`: a markdown editor on a `contenteditable` element that shows styled source | `@bonsai/core`, `@bonsai/view` |
 | `@bonsai/preview` | `createPreview`: markdown rendered as read-only HTML through a render tree | `@bonsai/core`, `@bonsai/view` |
 
@@ -22,7 +22,8 @@ Editor and preview are views of a document. They don't depend on each other: bot
 5. [@bonsai/preview](#bonsaipreview)
 6. [Features across packages](#features-across-packages)
 7. [Widgets](#widgets)
-8. [Rules that surprise](#rules-that-surprise)
+8. [Custom views](#custom-views)
+9. [Rules that surprise](#rules-that-surprise)
 
 ---
 
@@ -784,6 +785,42 @@ Pages can also register custom elements and let documents use their tags in raw 
 
 ---
 
+## Custom views
+
+A view shows a document in an element: the editor, the preview, or one of your own, such as an outline or a presenter view. `createViewHost` from `@bonsai/view` builds what every view has, the editor and the preview included: `element`, the `document` scoped like the view, `use`, `scope`, `on('destroy')`, `destroy()`, an owner behind every registration and errors reported with it. You add what your view shows:
+
+```ts
+import type { BonsaiDocument, View } from '@bonsai/core';
+import { createViewHost } from '@bonsai/view';
+
+export function createWordCount(element: HTMLElement, document: BonsaiDocument): View {
+    const render = (): void => {
+        element.textContent = `${document.text.split(/\s+/).filter(Boolean).length} words`;
+    };
+    const host = createViewHost<View>(element, document, {
+        members: () => ({
+            reveal: () => {},
+            visibleRange: () => ({ from: 0, to: document.text.length }),
+            scrollAnchors: () => [],
+        }),
+    });
+    host.add(document.on('change', render));
+    render();
+    return host.view;
+}
+```
+
+- **`members(owner)`** returns the view's own members, a new object per call: the host calls it for the view and for each of its scopes. Besides what `View` requires (`reveal`, `visibleRange`, `scrollAnchors`), add your own; getters stay getters.
+- **`owner`** is a `ViewOwner`: a member registering something returns `owner.add(dispose)`, so it goes with the scope, the part or the view that registered it; a member calling code of an owner later wraps it in `owner.guard(handler, fallback)`, so a throw is reported as that owner's `error` and the view carries on.
+- **Events**: `members(owner).on(event, handler)` handles the view's own events, the host handles `'destroy'`.
+- **`parts`** run in order once the view exists, then the view attaches to `document.views`.
+- **`host.add(cleanup)`** collects the view's own teardown (listeners, timers, DOM it added), run at `destroy()` after the parts and scopes are disposed; the view then detaches from the document.
+- **No layout to report**: `visibleRange()` returns the whole text and `scrollAnchors()` returns `[]`; scroll sync then has nothing to follow.
+
+[`examples/outline/`](https://github.com/danieldietrich/bonsai/tree/main/examples/outline) is a complete view: the document's headings as links, a click reveals the heading in the other views through `document.views`.
+
+---
+
 ## Rules that surprise
 
 - **No default key bindings.** A bare editor only does undo and redo.
@@ -802,7 +839,7 @@ Pages can also register custom elements and let documents use their tags in raw 
 - **Errors in your hooks don't break bonsai.** Handlers, hooks, transforms, rules and widgets that throw are reported with `doc.on('error')` (the console when nobody listens), and bonsai carries on. `commands.run` throws to its caller.
 
 ## Further reading
-- [api.md](api.md): overview of the core, editor and preview API
+- [api.md](api.md): overview of the core, view, editor and preview API
 - [markdown.md](markdown.md): syntax and AST details
 - [url-api.md](url-api.md): bonsai.md's URL hash, query parameters and session
 - [editing.md](https://github.com/danieldietrich/bonsai/blob/main/docs/editing.md): input pipeline, update model, decorations, composition

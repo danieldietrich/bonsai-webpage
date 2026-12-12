@@ -20,6 +20,11 @@
     "url": "/skills/write-part/SKILL.md"
   },
   {
+    "name": "write-view",
+    "description": "Write a custom bonsai view: a new way to show a document beside the editor and preview, such as an outline or a presenter view. Triggers: new view, new pane showing the document, createViewHost.",
+    "url": "/skills/write-view/SKILL.md"
+  },
+  {
     "name": "write-widget",
     "description": "Build interactive UI from markdown in a bonsai document: charts, forms, tables, controls, UI generated for a task. Triggers: widget, interactive block, render a fenced code block as UI.",
     "url": "/skills/write-widget/SKILL.md"
