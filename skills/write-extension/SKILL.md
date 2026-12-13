@@ -1,6 +1,6 @@
 ---
 name: write-extension
-description: Write a bonsai.md extension: a module or a document snippet that changes the running page, its editor, preview, styles or commands. Triggers: extend bonsai.md, slide deck, theme, <bonsai-extension>, front matter extensions.
+description: Write a bonsai.md extension: a module or a document snippet that changes the running page, its editor, preview, styles or commands. Triggers: extend bonsai.md, slide deck, theme, `<bonsai-extension>`, front matter extensions.
 ---
 
 ## Declare
