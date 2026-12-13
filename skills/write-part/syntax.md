@@ -12,4 +12,4 @@
 - `document.syntax.register(syntax)` and its `Dispose` re-parse, views render again
 - a throwing rule matches nothing and is reported as `error`
 - offsets absolute, ranges half-open
-- reference: https://github.com/danieldietrich/bonsai/blob/main/examples/references/syntax.ts
+- reference: https://bonsai.md/examples/references/syntax.md

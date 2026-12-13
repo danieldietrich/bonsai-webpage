@@ -18,4 +18,4 @@
 - edits in quick succession as one undo step → same `undo` name
 - `changes`: sorted, not overlapping, offsets into the text before the edit
 - key binding: `cmd`, `ctrl`, `shift`, `alt` + key, never Alt/Option + letter
-- reference: https://github.com/danieldietrich/bonsai/blob/main/examples/proofread.ts
+- reference: https://bonsai.md/examples/proofread.md

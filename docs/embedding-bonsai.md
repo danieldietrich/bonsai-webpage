@@ -83,11 +83,45 @@ Page styles, themes and extensions may rely on these, and they change only with 
 - `data-source-line` on the preview's block elements;
 - `::highlight(<name>)` for the editor's decorations (`api.decorations.set(name, ranges)`).
 
-Everything else is private and changes without notice: class names inside the views (`.md-*`, `.html-inline-*`, `.math-*`), the elements the renderers emit. bonsai.md adds its root to the contract ([features.md, Styles](https://github.com/danieldietrich/bonsai/blob/main/docs/features.md#styles)).
+Everything else is private and changes without notice: class names inside the views (`.md-*`, `.html-inline-*`, `.math-*`), the elements the renderers emit. bonsai.md adds its root to the contract: `.bonsai-root` and its `mode` attribute (`editor`, `split`, `preview`), its children `.paper` (the editor) and `.preview`, and the slug ids of the preview's headings.
 
 ### Math, diagrams and code highlighting
 
-The packages have no third-party dependencies and no parts for these. Math renders as its TeX source in `.math-inline` and `.math-block`, fenced code as plain text. A part adds them with a library it loads with a dynamic `import()` the first time it is needed (see [5.2](#52-preview-parts) and [6.4](#64-preview-render-hooks)): preview render hooks on `inline-math`, `math-block` or `code-block:<language>`, and `api.nodes.code` in the editor (see [4.4](#44-writing-a-part)). bonsai.md typesets math with KaTeX, draws Mermaid diagrams and highlights fenced code with highlight.js this way; its parts in [packages/app/src/features/](https://github.com/danieldietrich/bonsai/tree/main/packages/app/src/features) are models.
+The packages have no third-party dependencies and no parts for these. Math renders as its TeX source in `.math-inline` and `.math-block`, fenced code as plain text. A part adds them with a library it loads with a dynamic `import()` the first time it is needed (see [5.2](#52-preview-parts) and [6.4](#64-preview-render-hooks)): preview render hooks on `inline-math`, `math-block` or `code-block:<language>`, and `api.nodes.code` in the editor (see [4.4](#44-writing-a-part)). bonsai.md typesets math with KaTeX, draws Mermaid diagrams and highlights fenced code with highlight.js this way. The pattern, for inline math:
+
+```ts
+import type { Part } from '@bonsai/core';
+import { isRenderElement, type PreviewAPI } from '@bonsai/preview';
+
+export const math: Part<PreviewAPI> = (api) => {
+    let katex: typeof import('katex').default | undefined;
+    let loading = false;
+    let installed = true;
+    api.add(() => { installed = false; });
+    api.renderHooks(() => ({
+        nodes: {
+            'inline-math': (node, context) => {
+                const [math] = context.default();
+                if (node.type !== 'inline-math' || !math || !isRenderElement(math)) return undefined;
+                if (!katex) {
+                    if (!loading) {
+                        loading = true;
+                        import('katex').then((module) => {
+                            katex = module.default;
+                            if (installed) api.update(); // render again, now with KaTeX
+                        });
+                    }
+                    return undefined; // the TeX source until KaTeX has loaded
+                }
+                math.children = [{ raw: katex.renderToString(node.value, { throwOnError: false }) }];
+                return undefined;
+            },
+        },
+    }));
+};
+```
+
+Load the library's stylesheet the same way. bonsai.md's part also typesets `math-block` and keeps each formula's HTML while it stays in the document, so an update typesets only new formulas.
 
 ### Untrusted documents
 
@@ -131,7 +165,7 @@ createEditor(document.querySelector<HTMLElement>('#editor')!, doc, {
 
 `createEditor` doesn't make the element editable, so put `contenteditable="true"` on it yourself. The preview follows the document by itself: it renders on creation and after every text change. Without a `syntax` option, the document parses CommonMark + GFM (`gfmSyntax`, see [3.5](#35-syntax-and-parsing)); the math shows as its source until a part typesets it (see [Math, diagrams and code highlighting](#math-diagrams-and-code-highlighting)). The document parses each text version once, and both views read that AST.
 
-The full demo, including a proofreading part and `@user` / `#123` references split into syntax, editor and preview parts, is in `examples/` (`npm run examples`).
+The full demo, including a proofreading part and `@user` / `#123` references split into syntax, editor and preview parts, is [main.ts](../examples/main.md); every module it imports has its page beside it.
 
 ---
 
@@ -296,7 +330,7 @@ Inline types: `text`, `escape`, `entity`, `code-span`, `inline-math`, `emphasis`
 
 `inline-math`, `footnote-reference`, `abbreviation`, their definitions and extended autolinks only appear when their syntax is in the document's syntax.
 
-The AST types are exported from `@bonsai/core`; their definitions are in `packages/core/src/parser/ast.ts`.
+The AST types are exported from `@bonsai/core`; [markdown.md](markdown.md#ast) describes ranges, line ownership and markup.
 
 ### 3.7 Queries
 
@@ -451,7 +485,7 @@ api.document.scope('proofread').edit(changes, { undo: 'proofread' });
 }
 ```
 
-Decorations use the CSS Custom Highlight API and never touch the editor DOM. `get` returns the ranges sorted, after mapping through edits. Browsers without the API still keep and move the ranges, but don't show them. If an async check comes back after the text has changed, its offsets are stale: compare `api.document.text` with the text you checked before applying it. `examples/proofread.ts` shows the complete pattern, including a command and its key.
+Decorations use the CSS Custom Highlight API and never touch the editor DOM. `get` returns the ranges sorted, after mapping through edits. Browsers without the API still keep and move the ranges, but don't show them. If an async check comes back after the text has changed, its offsets are stale: compare `api.document.text` with the text you checked before applying it. [proofread.ts](../examples/proofread.md) shows the complete pattern, including a command and its key.
 
 ### 4.6 Undo
 
@@ -527,11 +561,11 @@ export const externalLinks: Part<PreviewAPI> = (api) => {
 };
 ```
 
-If a part needs a third-party library, load it with a dynamic `import()` the first time it is needed, as bonsai.md's [`katex`](https://github.com/danieldietrich/bonsai/blob/main/packages/app/src/features/katex.ts) does.
+If a part needs a third-party library, load it with a dynamic `import()` the first time it is needed, as the [math part](#math-diagrams-and-code-highlighting) does.
 
 ### 5.3 Scroll sync anchors
 
-Rendered elements carry `data-source-line` (0-based source line). The preview's `scrollAnchors()` turns the shown ones into offsets with pixel positions (an element a stylesheet hides has no position), like the editor's for its blocks with text; the app's `packages/app/src/features/scroll-sync.ts` interpolates between the anchors of any two views. The preview's `reveal(offset)` and `visibleRange()` are built on them too, so code that only needs to show an offset or read what is on screen can use the `View` members of every view in `doc.views`.
+Rendered elements carry `data-source-line` (0-based source line). The preview's `scrollAnchors()` turns the shown ones into offsets with pixel positions (an element a stylesheet hides has no position), like the editor's for its blocks with text; bonsai.md's scroll sync interpolates between the anchors of any two views. The preview's `reveal(offset)` and `visibleRange()` are built on them too, so code that only needs to show an offset or read what is on screen can use the `View` members of every view in `doc.views`.
 
 ### 5.4 Rendering without a live element
 
@@ -544,7 +578,7 @@ import { renderPreviewHTML } from '@bonsai/preview';
 const html = renderPreviewHTML(createDocument({ text: '# Title\n\nBody' }).ast);
 ```
 
-The default renderer emits no heading IDs: add them with a render hook, as bonsai.md does (`packages/app/src/features/heading-ids.ts`). Widget fences render as code: widgets need a live view.
+The default renderer emits no heading IDs: add them with a `heading` render hook that sets `id` on the element of `context.default()`, as bonsai.md does. Widget fences render as code: widgets need a live view.
 
 The string is the spec output, with the document's raw HTML as written.
 
@@ -552,7 +586,7 @@ The string is the spec output, with the document's raw HTML as written.
 
 A markdown document may contain any HTML, and the preview inserts it as written: event handlers, frames, `<style>` and `javascript:` links reach the page. `<script>` elements stay inert, because the patch parses HTML in a `<template>`.
 
-`api.transform(handler)` changes the parsed HTML (a `DocumentFragment`) of every render, before it is compared with the page. Removed markup never reaches the page and doesn't count as a change. A page showing untrusted documents installs a transform that cleans them; `examples/security/sanitize.ts` is one:
+`api.transform(handler)` changes the parsed HTML (a `DocumentFragment`) of every render, before it is compared with the page. Removed markup never reaches the page and doesn't count as a change. A page showing untrusted documents installs a transform that cleans them; [sanitize.ts](../examples/security/sanitize.md) is one:
 
 ```ts
 import { sanitize } from './security/sanitize';
@@ -560,7 +594,7 @@ import { sanitize } from './security/sanitize';
 const preview = createPreview(element, doc, { parts: [sanitize] });
 ```
 
-Its rules and reasons are in [security.md](https://github.com/danieldietrich/bonsai/blob/main/docs/security.md). Code inserting `renderPreviewHTML` output itself cleans it with the example's `cleanHtml`.
+Its rules and reasons are in [security.md](security.md). Code inserting `renderPreviewHTML` output itself cleans it with the example's `cleanHtml`.
 
 ---
 
@@ -606,7 +640,7 @@ interface Syntax {
 }
 ```
 
-The order of the syntax matters: rules of the same kind run in it. The built-in `autolinks`, `math`, `footnotes` and `abbreviations` ([`packages/core/src/syntax/`](https://github.com/danieldietrich/bonsai/tree/main/packages/core/src/syntax)) are written on this API. They convert their matches to typed AST nodes (`inline-math`, `footnote-reference`, …), which both views render themselves.
+The order of the syntax matters: rules of the same kind run in it. The built-in `autolinks`, `math`, `footnotes` and `abbreviations` are written on this API. They convert their matches to typed AST nodes (`inline-math`, `footnote-reference`, …), which both views render themselves.
 
 ### 6.1 Inline syntax
 
@@ -629,7 +663,7 @@ interface InlineMatch {
 - A rule that throws matches nothing and is reported as `error` (see [3.4](#34-parts-scopes-and-errors)).
 - Keep the parser pure: rules only recognize syntax. Resolve URLs and look up data in the views, so changed data needs no re-parse.
 
-The `references` example (`examples/references/syntax.ts`) finds `@user`, `#123` and commit hashes with a text rule:
+The `references` example ([syntax.ts](../examples/references/syntax.md)) finds `@user`, `#123` and commit hashes with a text rule:
 
 ```ts
 export const references: Syntax = {
@@ -687,7 +721,7 @@ type PreviewNodeHook = (node: Block | Inline, context: PreviewNodeContext) => Re
 - A hook that throws keeps the default rendering and is reported as `error`.
 - Hook output passes through the transforms like everything else (see [5.5](#55-raw-html-and-sanitizing)).
 
-Linking references (`examples/references/preview.ts`):
+Linking references ([preview.ts](../examples/references/preview.md)):
 
 ```ts
 import type { Part } from '@bonsai/core';
@@ -738,7 +772,7 @@ export const headingIds: Part<PreviewAPI> = (api) => {
 
 ### 6.5 One feature, one module per package
 
-Ship a feature's parts as separate modules, as `examples/references/` does with `syntax.ts`, `editor.ts` and `preview.ts`. An app that only embeds the editor imports the syntax and the editor part and never loads preview code; a new view adds its own part without touching the others. Options belong to the part that uses them: `resolve` is an option of `referencesPreview`, not of the syntax.
+Ship a feature's parts as separate modules, as the `references` example does with [syntax.ts](../examples/references/syntax.md), [editor.ts](../examples/references/editor.md) and [preview.ts](../examples/references/preview.md). An app that only embeds the editor imports the syntax and the editor part and never loads preview code; a new view adds its own part without touching the others. Options belong to the part that uses them: `resolve` is an option of `referencesPreview`, not of the syntax.
 
 ---
 
@@ -867,7 +901,7 @@ const dispose = toolbar.items.add({
 - **Actions are commands**: an item that does something runs a command, so agents and key bindings reach the same capability.
 - **Lifetime**: the `Dispose` of `add` removes the item; so does disposing the scope or part that added it, and destroying the view. An agent's question added through `view.scope('agent')` goes away with the agent. A `mount` that throws is reported as `error` with the owner, and the item shows nothing.
 
-[`examples/outline/`](https://github.com/danieldietrich/bonsai/tree/main/examples/outline) is a complete view: the document's headings as links, a click reveals the heading in the other views through `document.views`. [`examples/toolbar/`](https://github.com/danieldietrich/bonsai/tree/main/examples/toolbar) offers a slot for items that run commands.
+[outline.ts](../examples/outline/outline.md) is a complete view: the document's headings as links, a click reveals the heading in the other views through `document.views`. [toolbar.ts](../examples/toolbar/toolbar.md) offers a slot for items that run commands.
 
 ---
 
@@ -875,7 +909,7 @@ const dispose = toolbar.items.add({
 
 - **No default key bindings.** A bare editor only does undo and redo.
 - **The editor shows source, not formatted output.** Links don't navigate and raw HTML is displayed as source text. Only safe attributes are copied onto allowlisted inline tags.
-- **No hard line breaks.** Trailing spaces and a trailing `\` stay literal. Use ⇧↩ (`softBreak`) to insert an explicit `<br>`. A line ending inside a paragraph renders as a space, as in CommonMark; for line breaks as in GitHub comments, add a `soft-break` render hook returning `<br>`, as bonsai.md does (`packages/app/src/features/line-breaks.ts`).
+- **No hard line breaks.** Trailing spaces and a trailing `\` stay literal. Use ⇧↩ (`softBreak`) to insert an explicit `<br>`. A line ending inside a paragraph renders as a space, as in CommonMark; for line breaks as in GitHub comments, add a `soft-break` render hook returning `<br>`, as bonsai.md does.
 - **Markdown inside HTML blocks needs blank lines around it**, for example inside `<details>`.
 - **Entities are left as written.** The renderers emit `&amp;` and similar unchanged, and the browser decodes them.
 - **Font metrics.** The editor measures the theme fonts and sets `--mono-ch-px`, `--space-px` and `--serif-ch-px` on its element for list hanging indents. Set the `--bonsai-font-*` properties before calling `createEditor`.
@@ -892,10 +926,8 @@ const dispose = toolbar.items.add({
 - [api.md](api.md): overview of the core, view, editor and preview API
 - [markdown.md](markdown.md): syntax and AST details
 - [url-api.md](url-api.md): bonsai.md's URL hash, query parameters and session
-- [editing.md](https://github.com/danieldietrich/bonsai/blob/main/docs/editing.md): input pipeline, update model, decorations, composition
-- [features.md](https://github.com/danieldietrich/bonsai/blob/main/docs/features.md): parts, shortcuts, preview, scroll sync, extensions, styles
-- [security.md](https://github.com/danieldietrich/bonsai/blob/main/docs/security.md): how user content and attributes are rendered
-- [examples/proofread.ts](https://github.com/danieldietrich/bonsai/blob/main/examples/proofread.ts): an agent-style part built only on the public API
-- [examples/references/](https://github.com/danieldietrich/bonsai/tree/main/examples/references): `@user`, `#123` and commit hashes as syntax, editor and preview parts
-- [examples/security/sanitize.ts](https://github.com/danieldietrich/bonsai/blob/main/examples/security/sanitize.ts): a preview transform cleaning untrusted documents
+- [security.md](security.md): how the views render user content, the sanitizing part, how bonsai.md loads documents and extensions
+- [proofread.ts](../examples/proofread.md): an agent-style part built only on the public API
+- references: `@user`, `#123` and commit hashes as [syntax](../examples/references/syntax.md), [editor](../examples/references/editor.md) and [preview](../examples/references/preview.md) parts
+- [sanitize.ts](../examples/security/sanitize.md): a preview transform cleaning untrusted documents
 - [/llms.txt](/llms.txt): every doc and skill bonsai.md serves

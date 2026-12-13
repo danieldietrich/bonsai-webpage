@@ -101,14 +101,14 @@ Handlers, hooks, transforms, node attributes, syntax rules and widgets that thro
 | `transform(fragment => …)` | change the parsed HTML of every render before the diff |
 | `on('render' \| 'destroy', handler)` | `render` after a render changed the DOM |
 
-- No built-in parts and no third-party dependencies: math renders as its TeX source in `.math-inline` / `.math-block`, fenced code as plain text. bonsai.md typesets math with KaTeX, draws Mermaid diagrams and highlights code with highlight.js in its own parts ([packages/app/src/features/](https://github.com/danieldietrich/bonsai/tree/main/packages/app/src/features)), models for parts that do the same.
+- No built-in parts and no third-party dependencies: math renders as its TeX source in `.math-inline` / `.math-block`, fenced code as plain text. bonsai.md typesets math with KaTeX, draws Mermaid diagrams and highlights code with highlight.js in its own parts this way; [embedding-bonsai.md](embedding-bonsai.md#math-diagrams-and-code-highlighting) shows the pattern.
 - Render tree: `element`, `isRenderElement`, `RenderNode` (`{ tag, attributes, children }`, `{ text }` or `{ raw }`). A hook returns render nodes, or `undefined` to keep the default, including changes made to `context.default()`.
 - `renderPreviewHTML(document.ast, { hooks })` renders without a live element.
-- Raw HTML from the document reaches the page as written; `<script>` stays inert. Pages showing untrusted documents install a cleaning transform such as `examples/security/sanitize.ts`.
+- Raw HTML from the document reaches the page as written; `<script>` stays inert. Pages showing untrusted documents install a cleaning transform such as [`sanitize`](../examples/security/sanitize.md) ([security.md](security.md)).
 - Rendered elements carry `data-source-line` (0-based) for scroll sync; fences of the widget kinds it shows render as `<bonsai-widget kind key>` hosts.
 
 ## Examples
 
-- [examples/proofread.ts](https://github.com/danieldietrich/bonsai/blob/main/examples/proofread.ts): an agent-style editor part with decorations, a command and one `edit` transaction
-- [examples/references/](https://github.com/danieldietrich/bonsai/tree/main/examples/references): `@user`, `#123` and commit hashes as one feature in three modules: syntax, editor part, preview part
-- [examples/security/](https://github.com/danieldietrich/bonsai/tree/main/examples/security): `sanitize`, a preview transform cleaning untrusted documents
+- [proofread.ts](../examples/proofread.md): an agent-style editor part with decorations, a command and one `edit` transaction
+- references: `@user`, `#123` and commit hashes as one feature in three modules: [syntax](../examples/references/syntax.md), [editor part](../examples/references/editor.md), [preview part](../examples/references/preview.md)
+- [security/sanitize.ts](../examples/security/sanitize.md): `sanitize`, a preview transform cleaning untrusted documents

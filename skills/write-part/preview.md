@@ -16,6 +16,6 @@
 - change markup of every render (wrap, split, move, remove) → `preview.transform(fragment => …)`, never DOM changes after `render`; runs on every render; result from state outside the document (async answer) → `preview.update()` when it changes
 - behavior on rendered elements → listen on `preview.element` and match `event.target.closest(…)`, never listeners in a transform: the patch keeps live nodes and drops yours
 - measure after a render changed the DOM → `preview.on('render', …)`
-- untrusted documents → `sanitize`: https://github.com/danieldietrich/bonsai/blob/main/examples/security/sanitize.ts
+- untrusted documents → `sanitize`: https://bonsai.md/examples/security/sanitize.md
 - interactive output → write-widget skill
-- reference: https://github.com/danieldietrich/bonsai/blob/main/examples/references/preview.ts
+- reference: https://bonsai.md/examples/references/preview.md
