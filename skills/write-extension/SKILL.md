@@ -37,11 +37,13 @@ export default (bonsai, attributes) => {
 - packages → `import { formatBinding } from '@bonsai/view'`, also `@bonsai/core`, `@bonsai/editor`, `@bonsai/preview`: the instances the page runs
 - never keep state on `window` against reloading: a changed declaration uninstalls, then installs again
 - preview markup → `bonsai.preview.transform`, behavior → listeners on `bonsai.preview.element` with `bonsai.add`, never DOM changes after `render`: write-part skill
+- transform reads state that changes later (async answer, setting) → `bonsai.preview.update()` when it changes
 
 ## Style
 - the extension's own stylesheet → `bonsai.styles.register({ href: 'extension.css' })` in the module, relative to its `src`, the declaration stays one `src`; CSS text → `{ css }`
 - `<style>` and `<link rel="stylesheet">` children → for a document restyling an extension
-- every style → scoped to the root with `@scope`, in registration order, removed with the extension; a failed `href` → `bonsai.document.on('error')`
+- every style → scoped to the root with `@scope`, in the cascade layer `bonsai.document`: beats bonsai.md's and the widgets' CSS whatever the specificity, in registration order, removed with the extension; a failed `href` → `bonsai.document.on('error')`
+- a widget's look → `styles` in `widgets.register`, write-widget skill
 - inside `@scope` selectors match within the root: `.bonsai-preview h1`, `:scope[mode="split"]` for the root itself; never `:root`, `body`, `@import`
 - contract → `--bonsai-*` properties, `.bonsai-editor`, `.bonsai-preview`, `.paper`, `.preview`, the root's `mode` attribute, `bonsai-widget[kind]`, `data-source-line`, heading ids, `::highlight(name)`; everything else is private
 - a `<link>` host sends CORS headers, `url()` inside resolves against the stylesheet

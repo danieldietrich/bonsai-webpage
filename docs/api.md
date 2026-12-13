@@ -33,7 +33,7 @@ const preview = createPreview(previewElement, doc, { delay: 200 });
 | `edit(changes, { selection, undo })` | the only way to change the text: one transaction of sorted changes with the scope's owner as origin (`'user'` unscoped), one undo step per `undo` name in quick succession; `selection` is placed and revealed by views, without it views keep the user's selection |
 | `history` | `undo`, `redo`, `clear` |
 | `commands` | `register({ id, description, args, view, run })`, `run(id, args)`, `list()`; an id registered per `view` runs in the view focused last; `undo` and `redo` built in |
-| `widgets` | `register({ kind, mount })`, `get`, `list` |
+| `widgets` | `register({ kind, mount, styles? })`, `get`, `list`, `fences`; `styles` CSS scoped to the host in the layer `bonsai.widget`; `fences()` lists `{ key, kind, range }` with keys stable through edits; views show the kinds they opt in to |
 | `on('change' \| 'syntax' \| 'widgets' \| 'error', handler)` | change events carry `text`, `changes`, `origin` (`'user'`, `'undo'`, `'redo'`, an owner), `selection`; `error` carries `{ owner, error }` of code that threw after bonsai called it |
 | `use(part)` | install a document part: `(document) => void \| Promise<void>`, the document scoped to the part |
 | `scope(owner)` | the document for `owner`: same members plus `owner`, `add(dispose)` for cleanups outside bonsai, `dispose()` removing everything registered through it |
@@ -44,7 +44,7 @@ const preview = createPreview(previewElement, doc, { delay: 200 });
 | syntax | `gfmSyntax` (a document's default), `bonsaiSyntax` (GFM, math, footnotes, abbreviations); `autolinks`, `math`, `footnotes`, `abbreviations`; `Syntax` and its rule types |
 | AST | `MarkdownDocument`, block and inline types, `LinePosition`, `isVerbatimLeaf` |
 | text changes | `diffText`, `mapOffset`, `mapRanges` |
-| types | `View`, `Part`, `Scope`, `Dispose`, `Command`, `Widget`, `WidgetContext`, `DocumentSyntax`, `TextChange`, `TextRange`, `ChangeEvent`, `EditOptions` |
+| types | `View`, `Part`, `Scope`, `Dispose`, `Command`, `Widget`, `WidgetContext`, `WidgetFence`, `ViewWidgets`, `SharedState`, `ViewItem`, `ViewItemContext`, `ViewItems`, `DocumentSyntax`, `TextChange`, `TextRange`, `ChangeEvent`, `EditOptions` |
 
 AST rules:
 - Offsets are absolute, ranges are half-open.
@@ -59,20 +59,24 @@ A `Syntax` holds syntax only: `name`, `text`, `trigger` and `definition` rules, 
 
 | area | exports |
 |---|---|
-| custom views | `createViewHost(element, document, { members, parts })` → `{ view, add }`: `members(owner)` adds the view's own members per owner (`ViewOwner`: `owner`, `add`, `guard`), the host the rest of `View`; `add(cleanup)` runs at `destroy()`; types `ViewHost`, `ViewHostOptions`, `ViewMembers`, `ViewOwner` |
+| custom views | `createViewHost(element, document, { members, parts, widgets, widgetsChanged, slots })` → `{ view, add }`: `members(owner)` adds the view's own members per owner (`ViewOwner`: `owner`, `add`, `guard`), the host the rest of `View`; `widgets` the kinds shown by default, `widgetsChanged()` when they change; `slots` the elements offered to view items, by name; `add(cleanup)` runs at `destroy()`; types `ViewHost`, `ViewHostOptions`, `ViewMembers`, `ViewOwner` |
 | key display | `formatBinding('cmd b')` → `⌘B` |
 
-`@bonsai/view/internal` shares key matching, DOM patching, HTML escaping, slugs and the widget mounter between bonsai's packages. It is not public API.
+`@bonsai/view/internal` shares key matching, DOM patching, HTML escaping, and slugs between bonsai's packages. It is not public API.
 
 ## Views
 
-Every view implements `View`, built on `createViewHost`: `element`, `document`, `reveal(offset)`, `visibleRange()`, `scrollAnchors()`, `lastFocused()`, `use(part)`, `scope(owner)`, `on(event, handler)`, `destroy()`. A part is `Part<View>`: `(view) => void | Promise<void>` with the view scoped to the part, whose `document` is scoped with it; everything registered through them is removed with the part, also after `await`, cleanups outside bonsai go through `view.add`. `destroy()` removes every part, scope and registration of the view.
+Every view implements `View`, built on `createViewHost`: `element`, `document`, `reveal(offset)`, `visibleRange()`, `scrollAnchors()`, `lastFocused()`, `widgets`, `items`, `use(part)`, `scope(owner)`, `on(event, handler)`, `destroy()`. A part is `Part<View>`: `(view) => void | Promise<void>` with the view scoped to the part, whose `document` is scoped with it; everything registered through them is removed with the part, also after `await`, cleanups outside bonsai go through `view.add`. `destroy()` removes every part, scope and registration of the view.
+
+`view.widgets` shows the document's widgets: `show(kinds)` adds kinds until disposed (`'*'` for every registered kind), `shows(kind)`, `mount(host)` fills a `<bonsai-widget kind key>` host for the fence of that key in `document.widgets.fences()` until disposed. The widget gets a fresh element in the host's light DOM; an edit around the fence keeps it, one inside calls `update`. `context.shared` (`get`, `set`, `on('change')`) is state the fence's instances share across views without saving it. The preview shows every kind by default, the editor and custom views none; `widgets` in their options sets it.
+
+`view.items` holds fence-free UI, a toolbar button or an agent's question, in the slots a view offers: `slots()`, `add({ slot, order?, styles?, mount })` returning `Dispose`. `mount(root, { document, id })` fills a fresh element in a `<bonsai-item>` host placed by `order`; the item is removed with the scope or part that added it. Actions it offers run commands. The editor and the preview offer no slots; a custom view offers them with `createViewHost`'s `slots`.
 
 Handlers, hooks, transforms, node attributes, syntax rules and widgets that throw are reported as the document's `error` with their owner; bonsai carries on (a hook keeps the default rendering). What throws while `use` runs a part throws to the caller.
 
 ### `@bonsai/editor`
 
-`createEditor(element, doc, { caret, parts })` returns an `EditorAPI`:
+`createEditor(element, doc, { caret, parts, widgets })` returns an `EditorAPI`:
 
 | member | purpose |
 |---|---|
@@ -84,15 +88,15 @@ Handlers, hooks, transforms, node attributes, syntax rules and widgets that thro
 | `on('keydown' \| 'input' \| 'selection' \| 'destroy', handler)` | handlers returning `true` handle the event |
 
 - Built-in parts: `format` (commands `format.bold`, `format.italic`), `softBreak` (`softBreak`), `autoClose` (`code.wrap`, `math.wrap`, `fence.close`), `autoIndent`, `indentOutdent` (`indent`, `outdent`). Without parts the editor only does undo and redo.
-- Widgets float over their fence in a layer outside the editor element; the fence stays text.
+- Fences stay text, the editor shows no widget kind by default; a part shows kinds with `widgets.show` and mounts hosts of its own outside the editor element.
 
 ### `@bonsai/preview`
 
-`createPreview(element, doc, { parts, delay })` returns a `PreviewAPI`. It renders on creation and after every text change, `delay` ms after the last one; a preview hidden in the page skips rendering until `update()`.
+`createPreview(element, doc, { parts, delay, widgets })` returns a `PreviewAPI`. It renders on creation and after every text change, `delay` ms after the last one; a preview hidden in the page skips rendering until `update()`.
 
 | member | purpose |
 |---|---|
-| `update()` | render now, also while hidden; leaves the DOM alone when the HTML equals the last patch's |
+| `update()` | render now, also while hidden, also after state a hook or transform reads changed; leaves the DOM alone when the transformed HTML equals the last patch's |
 | `renderHooks(factory)` | render hooks, created once per render; keys: node type, syntax name, `definition:<name>`, `code-block:<language>` |
 | `transform(fragment => …)` | change the parsed HTML of every render before the diff |
 | `on('render' \| 'destroy', handler)` | `render` after a render changed the DOM |
@@ -101,7 +105,7 @@ Handlers, hooks, transforms, node attributes, syntax rules and widgets that thro
 - Render tree: `element`, `isRenderElement`, `RenderNode` (`{ tag, attributes, children }`, `{ text }` or `{ raw }`). A hook returns render nodes, or `undefined` to keep the default, including changes made to `context.default()`.
 - `renderPreviewHTML(document.ast, { hooks })` renders without a live element.
 - Raw HTML from the document reaches the page as written; `<script>` stays inert. Pages showing untrusted documents install a cleaning transform such as `examples/security/sanitize.ts`.
-- Rendered elements carry `data-source-line` (0-based) for scroll sync; widget fences render as `<bonsai-widget kind>` hosts.
+- Rendered elements carry `data-source-line` (0-based) for scroll sync; fences of the widget kinds it shows render as `<bonsai-widget kind key>` hosts.
 
 ## Examples
 

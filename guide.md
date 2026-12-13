@@ -262,7 +262,7 @@ Markdown works in here when blank lines surround it.
 
 The preview shows HTML as written, including event handlers such as `onclick`, embedded frames and forms; only `<script>` elements don't run.
 
-A document's style sheets, `<style>` and `<link rel="stylesheet">`, style its preview only, never the editor or the rest of the page. Write selectors for what is inside the preview, such as `h1` or `table td`; `:scope` styles the preview itself, for example `:scope { --bonsai-color-text: navy; }`. Selectors starting at `body` or `:root` match nothing. A linked style sheet loads only from a server that allows it (CORS); `@import` doesn't work. Open documents from people you trust: a shared document can run code in Bonsai.
+A document's style sheets, `<style>` and `<link rel="stylesheet">`, style its preview only, never the editor or the rest of the page. Write selectors for what is inside the preview, such as `h1` or `table td`; `:scope` styles the preview itself, for example `:scope { --bonsai-color-text: navy; }`. They beat Bonsai's own styles whatever the selector, so `p { margin: 0; }` is enough. Selectors starting at `body` or `:root` match nothing. A linked style sheet loads only from a server that allows it (CORS); `@import` doesn't work. Open documents from people you trust: a shared document can run code in Bonsai.
 
 ### Extensions
 

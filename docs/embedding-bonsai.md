@@ -48,9 +48,11 @@ Each package's `exports` point at its TypeScript sources, so a bundler that hand
 Each UI package has one stylesheet. It is scoped to the class that `createEditor` / `createPreview` adds to your element:
 
 ```css
-@import url('@bonsai/editor/editor.css');   /* styles .bonsai-editor and its widget layer */
+@import url('@bonsai/editor/editor.css');   /* styles .bonsai-editor */
 @import url('@bonsai/preview/preview.css'); /* styles .bonsai-preview */
 ```
+
+Both are in the cascade layer `bonsai.view`, ordered `@layer bonsai.view, bonsai.widget, bonsai.document;`: widget styles beat the views' CSS, and your page's unlayered CSS beats both whatever the specificity. To let something beat your page's CSS, put the page's CSS in a layer too, `bonsai.view` to compete by specificity as before.
 
 ### Theme
 
@@ -61,9 +63,8 @@ Colors and fonts come from custom properties. The packages define no fallback va
     --bonsai-color-text: #222;
     --bonsai-color-dimmed: #888;   /* markdown syntax in the editor */
     --bonsai-color-muted: #999;
-    --bonsai-color-border: #ccc;   /* preview tables, rules, editor widget overlays */
+    --bonsai-color-border: #ccc;   /* preview tables and rules */
     --bonsai-color-link: #36c;
-    --bonsai-color-surface: #fff;  /* background of widget overlays in the editor */
     --bonsai-font-serif: Georgia, serif;
     --bonsai-font-sans: system-ui, sans-serif;
     --bonsai-font-mono: ui-monospace, monospace;
@@ -77,11 +78,12 @@ The packages don't style page layout (width, padding, scrolling); that is up to 
 Page styles, themes and extensions may rely on these, and they change only with a breaking release:
 - the `--bonsai-color-*` and `--bonsai-font-*` properties above, set on any ancestor of a view;
 - `.bonsai-editor` and `.bonsai-preview`, the classes `createEditor` and `createPreview` add to your element;
-- `bonsai-widget[kind]`, the host of a widget in either view;
+- `bonsai-widget[kind]`, the host of a widget in any view, and the widget's elements in its light DOM;
+- the cascade layers `bonsai.view`, `bonsai.widget` and `bonsai.document`, in this order;
 - `data-source-line` on the preview's block elements;
 - `::highlight(<name>)` for the editor's decorations (`api.decorations.set(name, ranges)`).
 
-Everything else is private and changes without notice: class names inside the views (`.md-*`, `.html-inline-*`, `.math-*`), the elements the renderers emit, the widget layer. bonsai.md adds its root to the contract ([features.md, Styles](https://github.com/danieldietrich/bonsai/blob/main/docs/features.md#styles)).
+Everything else is private and changes without notice: class names inside the views (`.md-*`, `.html-inline-*`, `.math-*`), the elements the renderers emit. bonsai.md adds its root to the contract ([features.md, Styles](https://github.com/danieldietrich/bonsai/blob/main/docs/features.md#styles)).
 
 ### Math, diagrams and code highlighting
 
@@ -160,7 +162,7 @@ It returns a `BonsaiDocument`:
 | `edit(changes, options?)` | the only way to change the text (see [3.2](#32-edits-and-undo)) |
 | `history` | `undo()`, `redo()`, `clear()` |
 | `commands` | `register`, `run`, `list` (see [3.3](#33-commands)) |
-| `widgets` | `register`, `get`, `list` (see [Widgets](#widgets)) |
+| `widgets` | `register`, `get`, `list`, `fences` (see [Widgets](#widgets)) |
 | `on(event, handler)` | `'change'`, `'syntax'`, `'widgets'`, `'error'` |
 | `use(part)` | install a document part (see [3.4](#34-parts-scopes-and-errors)) |
 | `scope(owner)` | the document for one owner: its registrations and edits (see [3.4](#34-parts-scopes-and-errors)) |
@@ -349,9 +351,10 @@ The text, its syntax and the undo history come from the document `doc`. It retur
 | `use(part)` | install a part at any time, returns its `Dispose` (see [4.4](#44-writing-a-part)) |
 | `scope(owner)` | the editor for one owner, its `document` scoped with it (see [3.4](#34-parts-scopes-and-errors)) |
 | `on(event, handler)` | `'keydown'`, `'input'`, `'selection'`, `'destroy'` |
+| `widgets` | `show(kinds)`, `shows(kind)`, `mount(host)`: none shown by default, the fences stay text; a part mounts hosts outside the element (see [Widgets](#widgets)) |
 | `reveal(offset)` | scroll the text at `offset` to the middle of the view; the selection stays |
 | `visibleRange()` | the text on screen, by the blocks in view |
-| `destroy()` | fire `'destroy'`, dispose the installed parts, scopes and registrations, detach from the document, remove listeners, the widget layer and the `.bonsai-editor` class |
+| `destroy()` | fire `'destroy'`, dispose the installed parts, scopes and registrations, detach from the document, remove listeners and the `.bonsai-editor` class |
 
 `selection.get()` returns the selection while the user is in the editor, else the last one made there. The events:
 
@@ -475,12 +478,13 @@ It returns a `PreviewAPI`, a `View` attached to `doc`:
 |---|---|
 | `element` | the preview element |
 | `document` | the document the preview shows, scoped like the preview |
-| `update()` | render now, also while hidden; leaves the DOM alone when the HTML equals the last patch's |
+| `update()` | render now, also while hidden, also after state a hook or transform reads changed; leaves the DOM alone when the transformed HTML equals the last patch's |
 | `renderHooks(factory)` | add render hooks (see [6.4](#64-preview-render-hooks)) |
 | `transform(handler)` | change the parsed HTML of every render (see [5.5](#55-raw-html-and-sanitizing)) |
 | `use(part)` | install a part at any time, returns its `Dispose` |
 | `scope(owner)` | the preview for one owner, its `document` scoped with it (see [3.4](#34-parts-scopes-and-errors)) |
 | `on(event, handler)` | `'render'` (after a render changed the DOM), `'destroy'` |
+| `widgets` | `show(kinds)`, `shows(kind)`, `mount(host)`: every kind shown by default, `widgets` option to name some (see [Widgets](#widgets)) |
 | `reveal(offset)` | scroll the element rendered from `offset`'s line to the middle of the view |
 | `visibleRange()` | the source text of the elements on screen |
 | `destroy()` | fire `'destroy'`, dispose the installed parts, scopes, registrations and widgets, detach from the document, remove listeners and the `.bonsai-preview` class |
@@ -495,7 +499,7 @@ const preview = createPreview(element, doc);
 
 The preview has no built-in parts (see [Math, diagrams and code highlighting](#math-diagrams-and-code-highlighting)).
 
-The preview follows its document: it renders on creation, after every text change (`delay` ms after the last one), and when the syntax, the widget kinds, its hooks or its transforms change. A preview that is in the page but not visible skips rendering; call `update()` when you show it. A render whose HTML equals the last patch's leaves the DOM alone: changes a script in the page made to the preview stay until the document, the hooks or the transforms change.
+The preview follows its document: it renders on creation, after every text change (`delay` ms after the last one), and when the syntax, the widget kinds, its hooks or its transforms change. A preview that is in the page but not visible skips rendering; call `update()` when you show it. Transforms run on every render, and a render whose transformed HTML equals the last patch's leaves the DOM alone: changes a script in the page made to the preview stay until the document, the hooks or the transforms' result change. A hook or transform reading state outside the document, such as an answer arriving later, calls `update()` when that state changes.
 
 Copying from the preview puts plain text on the clipboard, not HTML.
 
@@ -540,7 +544,7 @@ import { renderPreviewHTML } from '@bonsai/preview';
 const html = renderPreviewHTML(createDocument({ text: '# Title\n\nBody' }).ast);
 ```
 
-The default renderer emits no heading IDs: add them with a render hook, as bonsai.md does (`packages/app/src/features/heading-ids.ts`). Widget fences render as code: widgets need a live preview.
+The default renderer emits no heading IDs: add them with a render hook, as bonsai.md does (`packages/app/src/features/heading-ids.ts`). Widget fences render as code: widgets need a live view.
 
 The string is the spec output, with the document's raw HTML as written.
 
@@ -748,7 +752,7 @@ A widget is interactive UI for a fenced code block: a chart, a form, a control. 
 ```
 ````
 
-Register a kind on the document; both views render it:
+Register a kind on the document; both views render it, or only those its `views` name:
 
 ```ts
 import type { Widget } from '@bonsai/core';
@@ -773,13 +777,34 @@ const disposeCounter = doc.widgets.register(counter);
 ```
 
 - **Kinds** match `[a-z][a-z0-9-]*` and are unique per document; `widgets.register` throws otherwise. Adding or removing a kind fires `'widgets'`, and the views render again. `widgets.get(kind)` returns the widget as registered, `widgets.list()` the registered kinds.
+- **`widgets.fences()`** lists the fences of registered kinds in document order as `{ key, kind, range }`. A fence keeps its key through every edit that keeps the start of its opening line and its kind: typing around or inside it, other fences added or removed, a replacement of the whole text that changes other parts only. A new fence, a changed kind word or a fence brought back by undo gets a new key; keys are never reused.
 - **Errors**: a `mount`, `update` or `dispose` that throws is reported as `error`; a widget whose `mount` throws shows nothing, the others keep running.
-- **`mount(root, context)`** gets `root`, an empty element in the host's shadow root, owned by bonsai: fill it and put the widget's styles inside it. `context` holds `view` (`'editor'` or `'preview'`), `source` (the fence's content), `document` and `write`.
+- **`mount(root, context)`** gets `root`, an empty element in the light DOM of the view's `<bonsai-widget>` host, owned by bonsai: fill it. It inherits the view's font and colors and page CSS reaches it, as any element on the page; ARIA references, focus, forms and selection work as everywhere. `context` holds `source` (the fence's content), `document`, `key` (the fence's key), `id(name)`, `write` and `shared`.
+- **`styles`** is the widget's CSS, scoped to its host (`:scope`) and what is inside, in the layer `bonsai.widget`: it beats the view's CSS whatever the specificity, and the page's CSS beats it. A property the widget doesn't set inherits from the view, so a widget blends in by default; `* { all: revert; }` first drops the view's styles inside it. Custom properties the widget documents (`--poll-accent`) let a page restyle it.
+- **Events** bubble from the widget through the view to your page, as on any page; a widget tells the page something with a bubbling `CustomEvent`. A widget that handles an event calls `preventDefault()`: bonsai's listeners on the way (bonsai.md's page keys, the preview's `copy`) skip an event whose `defaultPrevented` is set, and your page still sees it. `stopPropagation()` hides it from everyone above.
+- **`context.shared`** holds state the instances of one fence share across views but that isn't content: the open tab, a playback position. `shared.get()` returns the value last set (`undefined` before), so an instance mounted later starts from it; `shared.set(value)` calls the `shared.on('change', handler)` handlers of every instance, the caller's included, and changes nothing for an equal value. The document holds it in memory: it is never written to the text, never saved, and goes with the fence. Handlers are removed with their instance.
+- **`context.id(name)`** returns an element id unique to the instance in its view and the same when it mounts again: use it for `<label for>`, `aria-labelledby` and other references, never a fixed id, which would repeat in every view showing the widget.
 - **The instance** `mount` returns has `dispose()`, which removes listeners, timers and workers, and an optional `update(source)`, called when the fence's content changes. Without `update`, a changed fence mounts the widget again.
 - **`write(source)`** replaces the fence's content as one undo step with origin `widget:<kind>`; every view's instance then gets `update`. It throws when the fence is inside a list or a blockquote, or is gone.
 - **Each view mounts its own instance**: keep the state in the fence, not in the instance.
-- **In the preview**, a `<bonsai-widget kind="…">` host replaces the fence, with the fence's `data-source-line`.
-- **In the editor**, the fence stays editable text. The widget floats at the top right of the fence's first line, in a layer (`.bonsai-widget-layer`) on the page body outside the editor element, styled by `editor.css` with `--bonsai-color-surface` and `--bonsai-color-border`.
+- **Views choose the kinds they show.** The preview shows every registered kind, the editor and custom views none; a view not showing a kind shows its fence as if no widget were registered. Pass `widgets: ['chart']` (or `'*'`) to `createPreview`, `createEditor` or `createViewHost`, and add kinds at run time with `view.widgets.show(['chart'])`, which returns a `Dispose`.
+- **In the preview**, a `<bonsai-widget kind="…" key="…">` host replaces the fence, with the fence's `data-source-line`. Text typed around the fence keeps the host and the widget's DOM: focus, a playing video, a running computation stay.
+- **In the editor**, the fence stays editable text. A part hosting widgets shows their kinds and mounts hosts of its own outside the editor element, such as a layer beside the fence:
+
+```ts
+editor.use((part) => {
+    part.widgets.show(['counter']);
+    for (const { kind, key } of part.document.widgets.fences()) {
+        const host = document.createElement('bonsai-widget');
+        host.setAttribute('kind', kind);
+        host.setAttribute('key', key);
+        layer.append(host);
+        part.widgets.mount(host);
+    }
+});
+```
+
+- **In your own view**, `view.widgets.mount(host)` does the same for any host with a fence's `kind` and `key`: an outline, a toolbar, a side panel. The mount follows the fence through edits and is disposed with the part or the view; it throws when the view doesn't show the kind or no fence has the key.
 
 Pages can also register custom elements and let documents use their tags in raw HTML, such as `<bonsai-chart src="sales.csv"></bonsai-chart>`: the code comes from the page, the data from the document. An HTML block ends at a blank line, so keep the tag's content free of blank lines. Give such an element an `id` to keep it, and its state, when content before it changes, and render into a shadow root: the preview patches the light DOM, so children the element adds there are removed on the next render. The example's sanitizing keeps custom elements and their attributes but removes handlers.
 
@@ -816,8 +841,33 @@ export function createWordCount(element: HTMLElement, document: BonsaiDocument):
 - **`parts`** run in order once the view exists, then the view attaches to `document.views`.
 - **`host.add(cleanup)`** collects the view's own teardown (listeners, timers, DOM it added), run at `destroy()` after the parts and scopes are disposed; the view then detaches from the document.
 - **No layout to report**: `visibleRange()` returns the whole text and `scrollAnchors()` returns `[]`; scroll sync then has nothing to follow.
+- **Widgets**: `widgets: ['chart']` or `'*'` sets the kinds the view shows by default, `widgetsChanged()` is called when the shown kinds change; the view mounts a `<bonsai-widget kind key>` host per fence with `view.widgets.mount(host)` (see [Widgets](#widgets)).
+- **Slots**: `slots: { start, end }` offers elements of the view to fence-free items, by name in this order (see [View items](#view-items)).
 
-[`examples/outline/`](https://github.com/danieldietrich/bonsai/tree/main/examples/outline) is a complete view: the document's headings as links, a click reveals the heading in the other views through `document.views`.
+### View items
+
+Not everything a view shows comes from the document. A toolbar button, a navigation entry or a question an agent asks has no fence, and its state isn't content. A view offers **slots** for such items, and parts and agents add them through `view.items` on any view:
+
+```ts
+const dispose = toolbar.items.add({
+    slot: 'main',
+    order: 10,
+    styles: 'button { font: inherit; }',
+    mount(root, { document }) {
+        const button = root.appendChild(window.document.createElement('button'));
+        button.textContent = 'Bold';
+        button.addEventListener('click', () => document.commands.run('format.bold'));
+        return { dispose: () => {} };
+    },
+});
+```
+
+- **`items.slots()`** lists the slots the view offers; the editor and the preview offer none. `items.add` throws for a slot the view doesn't offer.
+- **`mount(root, context)`** fills `root`, a fresh element in a `<bonsai-item>` host the view places in the slot: after the items of the same or a lower `order` (default 0), before those of a higher one. The item's markup is in the light DOM like a widget's, `styles` scoped to its host in the layer `bonsai.widget`. `context` holds `document`, scoped to the owner that added the item, and `id(name)`, element ids unique to the item.
+- **Actions are commands**: an item that does something runs a command, so agents and key bindings reach the same capability.
+- **Lifetime**: the `Dispose` of `add` removes the item; so does disposing the scope or part that added it, and destroying the view. An agent's question added through `view.scope('agent')` goes away with the agent. A `mount` that throws is reported as `error` with the owner, and the item shows nothing.
+
+[`examples/outline/`](https://github.com/danieldietrich/bonsai/tree/main/examples/outline) is a complete view: the document's headings as links, a click reveals the heading in the other views through `document.views`. [`examples/toolbar/`](https://github.com/danieldietrich/bonsai/tree/main/examples/toolbar) offers a slot for items that run commands.
 
 ---
 
