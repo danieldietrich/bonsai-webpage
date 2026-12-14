@@ -1,6 +1,6 @@
 # Bonsai
 
-> A distraction-free markdown editor framework (@bonsai/core, @bonsai/view, @bonsai/editor, @bonsai/preview) and the app at bonsai.md. Agents run inside the page: `document.querySelector('bonsai-root').bonsai` is the page's root, documents load extensions with `<bonsai-extension>`.
+> A markdown editor framework for people and AI agents (@bonsai/core, @bonsai/view, @bonsai/editor, @bonsai/preview) and the app at bonsai.md. Agents run inside the page: `document.querySelector('bonsai-root').bonsai` is the page's root, documents load extensions with `<bonsai-extension>`.
 
 Base URL: https://bonsai.md/
 
