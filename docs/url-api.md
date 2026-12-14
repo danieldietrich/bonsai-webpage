@@ -1,5 +1,8 @@
 ---
-description: bonsai.md's URL hash formats, shorthand URLs (gist:), built-in extensions by name, query parameters, session state and history entries: the contract shared links and extensions depend on.
+description: "bonsai.md's URL hash formats, shorthand URLs (gist:), built-in extensions by name, query parameters, session state and history entries: the contract shared links and extensions depend on."
+bonsai:
+  extensions:
+    - fullscreen
 ---
 # URL API and session state
 

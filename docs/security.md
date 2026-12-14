@@ -1,5 +1,8 @@
 ---
-description: How bonsai's views render user content and attributes, the sanitizing part for untrusted documents, and how bonsai.md loads documents, extensions and stylesheets.
+description: "How bonsai's views render user content and attributes, the sanitizing part for untrusted documents, and how bonsai.md loads documents, extensions and stylesheets."
+bonsai:
+  extensions:
+    - fullscreen
 ---
 # Security
 

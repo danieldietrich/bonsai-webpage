@@ -1,3 +1,8 @@
+---
+bonsai:
+  extensions:
+    - fullscreen
+---
 # Bonsai user guide
 
 Bonsai is a markdown editor that runs in your browser at <https://bonsai.md>. It has no toolbars, menus, accounts, or settings screens. You open the page and start typing.
