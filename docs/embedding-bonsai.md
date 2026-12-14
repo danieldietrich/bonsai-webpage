@@ -1,8 +1,5 @@
 ---
-description: "Full reference for embedding the packages in a page: setup, theme, CSS contract, document, editor, preview, parts, syntax, widgets."
-bonsai:
-  extensions:
-    - fullscreen
+description: Full reference for embedding the packages in a page: setup, theme, CSS contract, document, editor, preview, parts, syntax, widgets.
 ---
 # Embedding Bonsai
 

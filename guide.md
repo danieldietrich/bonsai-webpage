@@ -1,8 +1,3 @@
----
-bonsai:
-  extensions:
-    - fullscreen
----
 # Bonsai user guide
 
 Bonsai is a markdown editor that runs in your browser at <https://bonsai.md>. It has no toolbars, menus, accounts, or settings screens. You open the page and start typing.
@@ -290,22 +285,6 @@ bonsai:
 ```
 
 Bonsai loads the extension's module and its `<style>` and `<link rel="stylesheet">` children. It doesn't show the declaration in the preview. When you remove the declaration, everything the extension added goes away. When you change it, Bonsai loads it again once you pause typing. The styles apply only to Bonsai's editor and preview, not to the rest of the page. Keep blank lines out of a declaration: a blank line ends the HTML in markdown. An extension listed in the front matter loads like a `<bonsai-extension>` with only `src`; use the element to give it attributes or inline styles. A `src` may also point to a CSS file, such as a gist holding only CSS: Bonsai loads it as the extension's style sheet. An extension can be styles alone, a `<bonsai-extension>` with only a `<style>` inside: when CSS can do what you want, such as highlighting the paragraph under the mouse, prefer it to a script.
-
-Bonsai comes with extensions of its own. Declare one by its name, in the front matter or as `src`:
-
-```markdown
----
-bonsai:
-  extensions:
-  - fullscreen
-  - laserfocus
----
-```
-
-- `fullscreen`: in preview mode, the preview fills the whole width of the window instead of a page.
-- `laserfocus`: the preview reads like a teleprompter. As you scroll, the block in a band near the top is sharp and the others are dimmed and blurred. The block under the mouse is sharp instead. The band needs a browser with scroll-driven animations.
-
-A name without `.`, `/` or `:` always means one of Bonsai's own extensions. A file of yours is a URL, such as `slides.js` or `./slides`.
 
 An extension runs code in Bonsai, like any HTML in a shared document. Open documents from people you trust.
 

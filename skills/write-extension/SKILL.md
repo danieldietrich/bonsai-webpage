@@ -18,7 +18,6 @@ description: Write a bonsai.md extension: a module or a document snippet that ch
 - in a document → the `<template>` is optional, the same declaration works in both
 - no blank line inside a declaration: markdown ends the HTML there; longer code → `src`
 - relative `src` and `<link href>` → resolve against the document's URL, in the page against the page's
-- bonsai.md's own extensions → `src` a bare name, `[a-z][a-z0-9-]*` (`fullscreen`, `laserfocus`), served at `https://bonsai.md/extensions/<name>/`; a bare name not built in fails, a relative file without `.` → `./name`; list: https://bonsai.md/guide.md#extensions, contract: https://bonsai.md/docs/url-api.md#built-in-extensions
 - gist → `src="gist:<user>/<id>[@<revision>]/<file>"`, pinned with the full 40-character revision hash; also in `href`: https://bonsai.md/docs/url-api.md#shorthand-urls
 - imports inside an inline script → absolute URLs: it runs from a blob URL
 - attributes other than `src` → the module's `attributes`, strings

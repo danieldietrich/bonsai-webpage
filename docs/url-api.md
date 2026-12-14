@@ -1,8 +1,5 @@
 ---
-description: "bonsai.md's URL hash formats, shorthand URLs (gist:), built-in extensions by name, query parameters, session state and history entries: the contract shared links and extensions depend on."
-bonsai:
-  extensions:
-    - fullscreen
+description: bonsai.md's URL hash formats, shorthand URLs (gist:), query parameters, session state and history entries: the contract shared links and extensions depend on.
 ---
 # URL API and session state
 
@@ -72,24 +69,6 @@ bonsai.md expands short forms wherever it loads a URL:
 The latest revision is cached by GitHub for about 5 minutes; a pinned revision never changes. Relative URLs resolve against the expanded URL, so a file beside a pinned one is pinned too: `deck.css` next to `gist:user/id@<revision>/deck.js` loads from that revision.
 
 GitHub serves gist files as `text/plain`, which browsers refuse to import as a module. An extension whose `src` fails to import is fetched as text and imported from a blob URL instead. Such a module can't use relative imports, and its `import.meta.url` is a `blob:` URL; its relative `styles.register({ href })` still resolves against its `src`. Text without a default export (`export default` or `export { … default … }`, outside `/* */` comments) is CSS: the extension is that stylesheet, scoped like a `<link rel="stylesheet">` child, its `url()` resolved against the `src`. So `gist:<user>/<id>` works for a gist of CSS, without a filename. Text that has neither a default export nor a CSS rule fails the extension.
-
-## Built-in extensions
-
-bonsai.md serves extensions of its own at `/extensions/<name>/`, each a directory with one entry, `index.css` for a stylesheet or `index.js` for a module, and the files the entry uses beside it. An extension's `src` (in a `<bonsai-extension>` or the front matter's `bonsai: extensions:`) that is a bare name, `[a-z][a-z0-9-]*` without `.`, `/` or `:`, names one:
-
-```yaml
----
-bonsai:
-  extensions:
-  - fullscreen
-  - laserfocus
----
-```
-
-- A name resolves against bonsai.md's own URL, never the document's: `fullscreen` is `https://bonsai.md/extensions/fullscreen/index.css` for a document from any source.
-- A bare name that isn't built in fails the extension, naming the built-ins; nothing is fetched. A relative file without `.` starts with `./`: `./slides`.
-- The entry's relative URLs resolve against it like any extension's: `url()` in its CSS, a module's relative imports and `styles.register({ href })`.
-- The [user guide](../guide.md#extensions) lists the built-ins and what they do.
 
 ## Query parameters
 

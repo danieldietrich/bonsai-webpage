@@ -1,8 +1,5 @@
 ---
-description: "The concepts bonsai is built on (document, views, parts, scopes, commands, widgets), how they are wired, how information flows and how they live and die."
-bonsai:
-  extensions:
-    - fullscreen
+description: The concepts bonsai is built on (document, views, parts, scopes, commands, widgets), how they are wired, how information flows and how they live and die.
 ---
 # How bonsai works
 

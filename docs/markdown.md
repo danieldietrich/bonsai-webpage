@@ -1,8 +1,5 @@
 ---
-description: "Bonsai's markdown dialect: CommonMark and GFM with math, footnotes and abbreviations, its deviations, and the AST."
-bonsai:
-  extensions:
-    - fullscreen
+description: Bonsai's markdown dialect: CommonMark and GFM with math, footnotes and abbreviations, its deviations, and the AST.
 ---
 # Markdown dialect and AST
 

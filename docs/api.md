@@ -1,8 +1,5 @@
 ---
-description: "Map of the public exports of @bonsai/core, @bonsai/view, @bonsai/editor and @bonsai/preview, grouped by task."
-bonsai:
-  extensions:
-    - fullscreen
+description: Map of the public exports of @bonsai/core, @bonsai/view, @bonsai/editor and @bonsai/preview, grouped by task.
 ---
 # Bonsai API overview
 
