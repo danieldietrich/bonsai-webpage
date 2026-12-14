@@ -5,7 +5,8 @@ description: Write a bonsai.md extension: a module or a document snippet that ch
 
 ## Declare
 - in a document → `<bonsai-extension src="https://…/extension.js"></bonsai-extension>`, or inline: `<bonsai-extension>` with one `<script type="module">`, `<style>`, `<link rel="stylesheet" href>` children
-- in a document's front matter → only `src`, same resolving and `gist:`; attributes, inline code, styles → `<bonsai-extension>`; YAML subset: https://bonsai.md/docs/markdown.md
+- in a document's front matter → only `src`, same resolving and `gist:`; attributes, inline code, inline styles → `<bonsai-extension>`; YAML subset: https://bonsai.md/docs/markdown.md
+- `src` with CSS, no default export → the extension's stylesheet, `url()` against the `src`; `gist:<user>/<id>` without a filename works
   ```yaml
   ---
   bonsai:
@@ -40,7 +41,7 @@ export default (bonsai, attributes) => {
 - transform reads state that changes later (async answer, setting) → `bonsai.preview.update()` when it changes
 
 ## Style
-- CSS can express it (`:hover`, `:has()`, transitions, scroll-driven animations) → styles only, no module: a declaration with `<style>` children
+- CSS can express it (`:hover`, `:has()`, transitions, scroll-driven animations) → styles only, no module: `src` of a CSS file, or a declaration with `<style>` children
 - the extension's own stylesheet → `bonsai.styles.register({ href: 'extension.css' })` in the module, relative to its `src`, the declaration stays one `src`; CSS text → `{ css }`
 - `<style>` and `<link rel="stylesheet">` children → a styles-only extension, or a document restyling an extension
 - every style → scoped to the root with `@scope`, in the cascade layer `bonsai.document`: beats bonsai.md's and the widgets' CSS whatever the specificity, in registration order, removed with the extension; a failed `href` → `bonsai.document.on('error')`

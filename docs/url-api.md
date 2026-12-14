@@ -68,7 +68,7 @@ bonsai.md expands short forms wherever it loads a URL:
 
 The latest revision is cached by GitHub for about 5 minutes; a pinned revision never changes. Relative URLs resolve against the expanded URL, so a file beside a pinned one is pinned too: `deck.css` next to `gist:user/id@<revision>/deck.js` loads from that revision.
 
-GitHub serves gist files as `text/plain`, which browsers refuse to import as a module. An extension whose `src` fails to import is fetched as text and imported from a blob URL instead. Such a module can't use relative imports, and its `import.meta.url` is a `blob:` URL; its relative `styles.register({ href })` still resolves against its `src`.
+GitHub serves gist files as `text/plain`, which browsers refuse to import as a module. An extension whose `src` fails to import is fetched as text and imported from a blob URL instead. Such a module can't use relative imports, and its `import.meta.url` is a `blob:` URL; its relative `styles.register({ href })` still resolves against its `src`. Text without a default export (`export default` or `export { … default … }`, outside `/* */` comments) is CSS: the extension is that stylesheet, scoped like a `<link rel="stylesheet">` child, its `url()` resolved against the `src`. So `gist:<user>/<id>` works for a gist of CSS, without a filename. Text that has neither a default export nor a CSS rule fails the extension.
 
 ## Query parameters
 
