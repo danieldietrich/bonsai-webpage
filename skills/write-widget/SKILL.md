@@ -13,6 +13,7 @@ description: Build interactive UI from markdown in a bonsai document: charts, fo
 - find fences → `document.widgets.fences()`: `{ key, kind, range }` in document order; a key stays through edits around and inside its fence, a new fence gets a new key
 - `mount(root, context)` returns `{ update?(source), dispose() }`
 - `root`: fresh element in the view's `<bonsai-widget>` host, light DOM: fill it, it inherits the view's font and colors, never `customElements.define`, no `<style>` of its own
+- look or state CSS can express (`:hover`, `:checked`, `:has()`, `<details>`) → `styles`, no listener
 - `styles`: CSS text scoped to the host (`:scope`), in layer `bonsai.widget`: beats the view's CSS, unset properties inherit from the view; none of the view's styles → start with `* { all: revert; }`; options for pages → custom properties `--<kind>-*`
 - `context`: `source`, `document`, `key`, `id(name)`, `write(source)`, `shared`
 - element ids → `context.id(name)`: unique per instance and view, for `<label for>` and `aria-*` references

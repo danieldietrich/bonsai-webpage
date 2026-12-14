@@ -8,3 +8,5 @@
 - The module gets the root scoped to it, not a set of views: the declaration disappearing must take back everything, which only one scope across document, editor and preview can.
 - The module registers its own stylesheet relative to its `src`, not with `import.meta.url`: a module from a host serving code as text (a gist) runs from a blob URL. One `src` declares the whole extension, its version pinned in one place. No `base` attribute on the declaration for the files around it (see the app README decisions).
 - The rule on window state comes from the slide deck snippet, which guarded against loading twice instead of cleaning up.
+- CSS before script: a look the browser derives from state it already tracks (hover, scroll position) needs no listener, no render and no cleanup, and keeps working while script is busy; a laser-focus reading mode needs only `:hover`, `:has()` and a scroll-driven animation.
+- The scroll-past-end spacer joined the contract because a styles-only extension keyed to the scroll position (a reading band near the top) needs every block to reach that position, which only a taller spacer allows.

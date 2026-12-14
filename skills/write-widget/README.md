@@ -7,3 +7,4 @@
 - Views opt in to kinds: the preview shows every kind, the editor none, because every editor block's `textContent` must equal the source; an editor part can still host widgets outside the text.
 - Hosts are matched by the fence's key, so text typed around a fence keeps the widget's live DOM.
 - A widget writes only its own fence so several widgets and agents edit one document without clobbering each other.
+- CSS before script inside a widget: state the browser tracks (hover, checked, open) needs no listener to keep in sync and nothing to remove in `dispose`.

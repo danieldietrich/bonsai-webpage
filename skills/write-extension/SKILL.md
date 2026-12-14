@@ -40,12 +40,13 @@ export default (bonsai, attributes) => {
 - transform reads state that changes later (async answer, setting) → `bonsai.preview.update()` when it changes
 
 ## Style
+- CSS can express it (`:hover`, `:has()`, transitions, scroll-driven animations) → styles only, no module: a declaration with `<style>` children
 - the extension's own stylesheet → `bonsai.styles.register({ href: 'extension.css' })` in the module, relative to its `src`, the declaration stays one `src`; CSS text → `{ css }`
-- `<style>` and `<link rel="stylesheet">` children → for a document restyling an extension
+- `<style>` and `<link rel="stylesheet">` children → a styles-only extension, or a document restyling an extension
 - every style → scoped to the root with `@scope`, in the cascade layer `bonsai.document`: beats bonsai.md's and the widgets' CSS whatever the specificity, in registration order, removed with the extension; a failed `href` → `bonsai.document.on('error')`
 - a widget's look → `styles` in `widgets.register`, write-widget skill
 - inside `@scope` selectors match within the root: `.bonsai-preview h1`, `:scope[mode="split"]` for the root itself; never `:root`, `body`, `@import`
-- contract → `--bonsai-*` properties, `.bonsai-editor`, `.bonsai-preview`, `.paper`, `.preview`, the root's `mode` attribute, `bonsai-widget[kind]`, `data-source-line`, heading ids, `::highlight(name)`; everything else is private
+- contract → `--bonsai-*` properties, `.bonsai-editor`, `.bonsai-preview`, `.paper`, `.preview`, their `::after` scroll-past-end spacer (`height`), the root's `mode` attribute, `bonsai-widget[kind]`, `data-source-line`, heading ids, `::highlight(name)`; everything else is private
 - a `<link>` host sends CORS headers, `url()` inside resolves against the stylesheet
 
 ## Check

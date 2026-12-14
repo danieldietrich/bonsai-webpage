@@ -284,7 +284,7 @@ bonsai:
 ---
 ```
 
-Bonsai loads the extension's module and its `<style>` and `<link rel="stylesheet">` children. It doesn't show the declaration in the preview. When you remove the declaration, everything the extension added goes away. When you change it, Bonsai loads it again once you pause typing. The styles apply only to Bonsai's editor and preview, not to the rest of the page. Keep blank lines out of a declaration: a blank line ends the HTML in markdown. An extension listed in the front matter loads like a `<bonsai-extension>` with only `src`; use the element to give it attributes or styles.
+Bonsai loads the extension's module and its `<style>` and `<link rel="stylesheet">` children. It doesn't show the declaration in the preview. When you remove the declaration, everything the extension added goes away. When you change it, Bonsai loads it again once you pause typing. The styles apply only to Bonsai's editor and preview, not to the rest of the page. Keep blank lines out of a declaration: a blank line ends the HTML in markdown. An extension listed in the front matter loads like a `<bonsai-extension>` with only `src`; use the element to give it attributes or styles. An extension can be styles alone, a `<bonsai-extension>` with only a `<style>` inside: when CSS can do what you want, such as highlighting the paragraph under the mouse, prefer it to a script.
 
 An extension runs code in Bonsai, like any HTML in a shared document. Open documents from people you trust.
 
