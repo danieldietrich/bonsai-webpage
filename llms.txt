@@ -30,4 +30,4 @@ Skills are instructions for agents, each a directory of markdown files; start wi
 
 Examples on the public API, tested with the packages, each module a page at `/examples/<path>.md`; the docs link the ones they explain.
 
-- [Demo page](/examples/main.md): Editor and preview with the built-in parts, example parts and views; a module it imports with `./` has its page beside it.
+- [main.ts](/examples/main.md): Sets up editor and preview with the built-in parts, example parts and views; a module it imports with `./` has its page beside it.
