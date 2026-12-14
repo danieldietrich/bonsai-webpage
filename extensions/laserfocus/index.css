@@ -1,0 +1,36 @@
+@media screen {
+    @supports (animation-timeline: view()) {
+        /* Scrolls past the end until the last block reaches the band's bottom: every block gets its turn. */
+        .bonsai-preview::after {
+            height: calc(100% - 7rem);
+        }
+        .bonsai-preview > :not(ul, ol, blockquote),
+        .bonsai-preview :is(ul, ol, blockquote) > * {
+            animation: laserfocus linear both;
+            /* The reading band, 2rem to 7rem below the preview's top: reaches the first block at the start of a document. */
+            animation-timeline: view(block 2rem calc(100% - 7rem));
+        }
+    }
+    @media (hover: hover) {
+        .bonsai-preview:has(> :not(ul, ol, blockquote):hover, :is(ul, ol, blockquote) > :hover) > :not(ul, ol, blockquote),
+        .bonsai-preview:has(> :not(ul, ol, blockquote):hover, :is(ul, ol, blockquote) > :hover) :is(ul, ol, blockquote) > * {
+            animation: none;
+        }
+        .bonsai-preview:has(> :not(ul, ol, blockquote):hover, :is(ul, ol, blockquote) > :hover) > :not(ul, ol, blockquote, :hover),
+        .bonsai-preview:has(> :not(ul, ol, blockquote):hover, :is(ul, ol, blockquote) > :hover) :is(ul, ol, blockquote) > :not(:hover, :has(:hover)) {
+            filter: blur(0.1rem);
+            opacity: 0.5;
+        }
+    }
+}
+/* Sharp once a fifth of the block's way into the band is done, blurred again over the last fifth of its way out. */
+@keyframes laserfocus {
+    entry 0%, exit 100% {
+        filter: blur(0.1rem);
+        opacity: 0.5;
+    }
+    entry 20%, exit 80% {
+        filter: none;
+        opacity: 1;
+    }
+}

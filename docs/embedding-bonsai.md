@@ -925,6 +925,7 @@ const dispose = toolbar.items.add({
 - **Errors in your hooks don't break bonsai.** Handlers, hooks, transforms, rules and widgets that throw are reported with `doc.on('error')` (the console when nobody listens), and bonsai carries on. `commands.run` throws to its caller.
 
 ## Further reading
+- [architecture.md](architecture.md): the concepts, wiring, information flow and lifecycle, from the top down
 - [api.md](api.md): overview of the core, view, editor and preview API
 - [markdown.md](markdown.md): syntax and AST details
 - [url-api.md](url-api.md): bonsai.md's URL hash, query parameters and session

@@ -1,0 +1,12 @@
+/* The root's two columns are at most a page wide each; in preview mode they share all of it. */
+:scope[mode="preview"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+/* No page: full width, no side borders. Padding stays, so text keeps its distance from the edges. */
+:scope[mode="preview"] > .preview {
+    width: auto;
+    max-width: none;
+    margin: 0;
+    border-left: none;
+    border-right: none;
+}

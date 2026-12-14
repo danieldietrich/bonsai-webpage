@@ -10,10 +10,11 @@ Code running in the bonsai.md page (extensions, injected scripts) imports `@bons
 
 - [Bonsai user guide](/guide.md): How to use bonsai.md: writing, views, sharing, links, opening files, markdown, extensions.
 - [Bonsai API overview](/docs/api.md): Map of the public exports of @bonsai/core, @bonsai/view, @bonsai/editor and @bonsai/preview, grouped by task.
+- [How bonsai works](/docs/architecture.md): The concepts bonsai is built on (document, views, parts, scopes, commands, widgets), how they are wired, how information flows and how they live and die.
 - [Embedding Bonsai](/docs/embedding-bonsai.md): Full reference for embedding the packages in a page: setup, theme, CSS contract, document, editor, preview, parts, syntax, widgets.
 - [Markdown dialect and AST](/docs/markdown.md): Bonsai's markdown dialect: CommonMark and GFM with math, footnotes and abbreviations, its deviations, and the AST.
 - [Security](/docs/security.md): How bonsai's views render user content and attributes, the sanitizing part for untrusted documents, and how bonsai.md loads documents, extensions and stylesheets.
-- [URL API and session state](/docs/url-api.md): bonsai.md's URL hash formats, shorthand URLs (gist:), query parameters, session state and history entries: the contract shared links and extensions depend on.
+- [URL API and session state](/docs/url-api.md): bonsai.md's URL hash formats, shorthand URLs (gist:), built-in extensions by name, query parameters, session state and history entries: the contract shared links and extensions depend on.
 
 ## Skills
 

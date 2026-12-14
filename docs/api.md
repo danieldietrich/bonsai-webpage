@@ -5,7 +5,7 @@ description: Map of the public exports of @bonsai/core, @bonsai/view, @bonsai/ed
 
 `@bonsai/core` is the kernel: a document holding markdown text, syntax, AST, undo history, commands and widgets, without DOM. `@bonsai/editor` and `@bonsai/preview` are views: they attach to a document and don't depend on each other. `@bonsai/view` holds what views share. Every registration returns a `Dispose` and works any time, so agents extend and shrink bonsai while the user writes. Three primitives carry it: a **part** is a function installed with `use`, a **scope** is the document or a view for one owner, and every registration through a scope belongs to its owner, removed together, its errors reported with the owner.
 
-This is a map of the public exports. The full reference, with examples and pitfalls, is [embedding-bonsai.md](embedding-bonsai.md). Agents read the skills, listed in [/skills/index.json](/skills/index.json) and [/llms.txt](/llms.txt).
+This is a map of the public exports. The concepts behind them, from the top down, are in [architecture.md](architecture.md); the full reference, with examples and pitfalls, is [embedding-bonsai.md](embedding-bonsai.md). Agents read the skills, listed in [/skills/index.json](/skills/index.json) and [/llms.txt](/llms.txt).
 
 ## Wiring
 
