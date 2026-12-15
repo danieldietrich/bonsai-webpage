@@ -312,3 +312,7 @@ Agents find every document and skill listed in [llms.txt](llms.txt).
 - Your document stays in your browser and in any links you share. Bonsai has no server that stores text.
 - Bonsai contacts another website only when you open a link that points to a remote file.
 - Clearing your browser's site data for bonsai.md deletes your document.
+
+## License
+
+Bonsai is not open source. Daniel Dietrich owns bonsai.md, its packages, docs and examples and reserves all rights; the [license](docs/license.md) has the details.

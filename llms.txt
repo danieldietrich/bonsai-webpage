@@ -15,6 +15,7 @@ Code running in the bonsai.md page (extensions, injected scripts) imports `@bons
 - [Markdown dialect and AST](/docs/markdown.md): Bonsai's markdown dialect: CommonMark and GFM with math, footnotes and abbreviations, its deviations, and the AST.
 - [Security](/docs/security.md): How bonsai's views render user content and attributes, the sanitizing part for untrusted documents, and how bonsai.md loads documents, extensions and stylesheets.
 - [URL API and session state](/docs/url-api.md): bonsai.md's URL hash formats, shorthand URLs (gist:), query parameters, session state and history entries: the contract shared links and extensions depend on.
+- [License](/docs/license.md): Who owns bonsai, bonsai.md, its packages, docs, skills and examples, and the terms for using them.
 
 ## Skills
 
