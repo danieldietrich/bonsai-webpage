@@ -6,7 +6,7 @@ description: Write a bonsai.md extension: a module or a document snippet that ch
 ## Declare
 - in a document → `<bonsai-extension src="https://…/extension.js"></bonsai-extension>`, or inline: `<bonsai-extension>` with one `<script type="module">`, `<style>`, `<link rel="stylesheet" href>` children
 - in a document's front matter → only `src`, same resolving and `gist:`; attributes, inline code, inline styles → `<bonsai-extension>`; YAML subset: https://bonsai.md/docs/markdown.md
-- `src` with CSS, no default export → the extension's stylesheet, `url()` against the `src`; `gist:<user>/<id>` without a filename works
+- `src` with CSS, no default export → the extension's stylesheet, `url()` against the `src`
   ```yaml
   ---
   bonsai:
@@ -18,7 +18,7 @@ description: Write a bonsai.md extension: a module or a document snippet that ch
 - in a document → the `<template>` is optional, the same declaration works in both
 - no blank line inside a declaration: markdown ends the HTML there; longer code → `src`
 - relative `src` and `<link href>` → resolve against the document's URL, in the page against the page's
-- gist → `src="gist:<user>/<id>[@<revision>]/<file>"`, pinned with the full 40-character revision hash; also in `href`: https://bonsai.md/docs/url-api.md#shorthand-urls
+- gist → `src="gist:[<user>/]<id>[@<revision>]/<file>"`, the file required, pinned with the full 40-character revision hash; also in `href`: https://bonsai.md/docs/url-api.md#shorthand-urls
 - imports inside an inline script → absolute URLs: it runs from a blob URL
 - attributes other than `src` → the module's `attributes`, strings
 

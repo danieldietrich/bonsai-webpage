@@ -10,4 +10,4 @@
 - The rule on window state comes from the slide deck snippet, which guarded against loading twice instead of cleaning up.
 - CSS before script: a look the browser derives from state it already tracks (hover, scroll position) needs no listener, no render and no cleanup, and keeps working while script is busy; a laser-focus reading mode needs only `:hover`, `:has()` and a scroll-driven animation.
 - The scroll-past-end spacer joined the contract because a styles-only extension keyed to the scroll position (a reading band near the top) needs every block to reach that position, which only a taller spacer allows.
-- A `src` without a default export is CSS: a front matter item is only a URL and a gist without a filename names no type, GitHub serves every gist file as `text/plain`, while every extension module default-exports its function.
+- A `src` without a default export is CSS: a front matter item is only a URL, GitHub serves every gist file as `text/plain`, while every extension module default-exports its function.

@@ -85,12 +85,13 @@ https://bonsai.md/?#https://raw.githubusercontent.com/user/repo/main/README.md
 GitHub Gists have a shorter form:
 
 ```text
-https://bonsai.md/?#gist:<user>/<gist-id>
+https://bonsai.md/?#gist:<gist-id>/<file-name>
+https://bonsai.md/?#gist:<gist-id>@<revision>/<file-name>
 https://bonsai.md/?#gist:<user>/<gist-id>/<file-name>
 https://bonsai.md/?#gist:<user>/<gist-id>@<revision>/<file-name>
 ```
 
-If you leave out the file name, you get the gist's first file. Without `@<revision>` you get its latest version; with it, that revision, named by its full 40-character hash. The same forms work in an extension's `src` and in a style sheet's `href`.
+The file name is always required. Without `@<revision>` you get the file's latest version; with it, the file in that revision, named by its full 40-character hash. The same forms work in an extension's `src` and in a style sheet's `href`.
 
 Things to know:
 
@@ -158,7 +159,7 @@ Examples:
 ```text
 https://bonsai.md/?previewMode=2
 https://bonsai.md/?previewMode=2&scrollSync=0
-https://bonsai.md/?previewMode=2#gist:<user>/<gist-id>
+https://bonsai.md/?previewMode=2#gist:<gist-id>/<file-name>
 ```
 
 Invalid values are ignored.
