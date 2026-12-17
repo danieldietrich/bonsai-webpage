@@ -65,10 +65,8 @@ const model = promptApiDecide().catch(() => null);
 
 // One document for editor and preview, the syntax: bonsai's dialect plus references.
 const doc = createDocument({ text: initialText, syntax: [...bonsaiSyntax, references] });
-// A widget kind of the document: the preview shows it, so does the widget panel.
-doc.widgets.register(tabs);
 
-createPreview(document.querySelector<HTMLElement>('#preview')!, doc, {
+const preview = createPreview(document.querySelector<HTMLElement>('#preview')!, doc, {
     parts: [
         // The `translate` fence's language picker, a widget the preview shows; the editor shows the fence.
         translate(),
@@ -80,7 +78,7 @@ createPreview(document.querySelector<HTMLElement>('#preview')!, doc, {
     ],
 });
 
-createEditor(document.querySelector<HTMLElement>('#editor')!, doc, {
+const editor = createEditor(document.querySelector<HTMLElement>('#editor')!, doc, {
     parts: [
         format({ bold: 'cmd b', italic: 'cmd i' }),
         softBreak,
@@ -94,19 +92,22 @@ createEditor(document.querySelector<HTMLElement>('#editor')!, doc, {
     ],
 });
 
+// A widget is registered on the view showing it: the preview, and the widget panel below.
+preview.widgets.register(tabs);
+
 // A view of its own: the headings, a click reveals one in editor and preview.
-createOutline(document.querySelector<HTMLElement>('#outline')!, doc);
+createOutline(document.querySelector<HTMLElement>('#outline')!, doc, { reveal: [editor, preview] });
 
 // A toolbar view offering a slot; its buttons are view items running the commands the keys run.
 const toolbar = createToolbar(document.querySelector<HTMLElement>('#toolbar')!, doc);
 for (const button of [
-    commandButton({ label: 'Bold', command: 'format.bold' }),
-    commandButton({ label: 'Italic', command: 'format.italic' }),
-    commandButton({ label: 'Undo', command: 'undo', order: 1 }),
-    commandButton({ label: 'Redo', command: 'redo', order: 1 }),
-    commandButton({ label: 'Apply suggestions', command: 'proofread.apply', order: 2 }),
+    commandButton({ label: 'Bold', target: editor, command: 'format.bold' }),
+    commandButton({ label: 'Italic', target: editor, command: 'format.italic' }),
+    commandButton({ label: 'Undo', target: editor, command: 'undo', order: 1 }),
+    commandButton({ label: 'Redo', target: editor, command: 'redo', order: 1 }),
+    commandButton({ label: 'Apply suggestions', target: editor, command: 'proofread.apply', order: 2 }),
 ]) toolbar.items.add(button);
 
 // A view hosting widgets: the tabs again, their open tab shared with the preview's.
-createWidgetPanel(document.querySelector<HTMLElement>('#widgets')!, doc, { widgets: ['tabs'] });
+createWidgetPanel(document.querySelector<HTMLElement>('#widgets')!, doc, { widgets: [tabs] });
 ```

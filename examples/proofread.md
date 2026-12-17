@@ -31,7 +31,7 @@ const DECORATION = 'proofread';
  */
 export function proofread(options: ProofreadOptions): Part<EditorAPI> {
     return (api) => {
-        // Suggestions are the proofreader's edits, not the user's: origin `proofread`.
+        // Suggestions are the proofreader's edits, not the user's: owner `proofread`.
         const proofreader = api.document.scope(DECORATION);
         // Replacement by original text: a decoration survives only while its text is unchanged.
         let replacements = new Map<string, string>();
@@ -63,8 +63,7 @@ export function proofread(options: ProofreadOptions): Part<EditorAPI> {
             proofreader.edit(changes, { undo: DECORATION });
         }
 
-        api.document.commands.register({
-            view: api,
+        api.commands.register({
             id: 'proofread.apply',
             description: 'Applies every marked proofreading suggestion as one undo step.',
             run: applyAll,

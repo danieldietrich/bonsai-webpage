@@ -6,7 +6,7 @@ An example on bonsai's public API, tested with the packages. A module it imports
 import type { Inline, TextRange, Part } from '@bonsai/core';
 import type { EditorAPI } from '@bonsai/editor';
 
-/** A command the model may choose, as `document.commands.list()` describes it. */
+/** A command the model may choose, as the editor's `commands.list()` describes it. */
 export interface IntentCommand {
     readonly id: string;
     readonly description: string;
@@ -82,7 +82,7 @@ export function intent(options: IntentOptions): Part<EditorAPI> {
         async function decide(): Promise<void> {
             const { from: caret, to } = api.selection.get();
             if (caret !== to || !hasOpenIntent(api, caret)) return;
-            const commands = api.document.commands.list().filter(command => INTENT_COMMANDS.has(command.id));
+            const commands = api.commands.list().filter(command => INTENT_COMMANDS.has(command.id));
             if (commands.length === 0) return;
             const controller = new AbortController();
             pending = { controller, caret };
@@ -123,7 +123,7 @@ export function intent(options: IntentOptions): Part<EditorAPI> {
             const { command, args } = proposal;
             dismiss();
             try {
-                api.document.commands.run(command, args);
+                api.commands.run(command, args);
                 return true;
             } catch {
                 // The proposal no longer fits the text: Tab does what it does without one.

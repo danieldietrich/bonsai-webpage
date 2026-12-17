@@ -5,7 +5,7 @@ An example on bonsai's public API, tested with the packages. A module it imports
 ```ts
 /**
  * An outline of the document's headings as a view of its own, built on `createViewHost` from
- * `@bonsai/view`: it follows the document, a click reveals the heading in the other views, and
+ * `@bonsai/view`: it follows the document, a click reveals the heading in the views it is given, and
  * `reveal`, `visibleRange` and `scrollAnchors` work on its own list.
  */
 import type { Block, BonsaiDocument, Heading, Inline, Part, ScrollAnchor, View } from '@bonsai/core';
@@ -15,6 +15,8 @@ import { createViewHost } from '@bonsai/view';
 const OUTLINE_CLASS = 'bonsai-outline';
 
 export interface OutlineOptions {
+    /** The views a click on a heading reveals it in: the editor, the preview. */
+    reveal?: readonly View[];
     parts?: readonly Part<View>[];
 }
 
@@ -41,17 +43,16 @@ export function createOutline(element: HTMLElement, document: BonsaiDocument, op
         list.replaceChildren(...items.map(({ item }) => item));
     }
 
-    /** A click reveals the heading in every other view of the document. */
+    /** A click reveals the heading in the views of `options.reveal`. */
     const handleClick = (event: MouseEvent): void => {
         const entry = items.find(({ item }) => item.contains(event.target as Node));
         if (!entry) return;
         event.preventDefault();
-        for (const view of document.views) {
-            if (view.element !== element) view.reveal(entry.offset);
-        }
+        for (const view of options.reveal ?? []) view.reveal(entry.offset);
     };
 
     const host = createViewHost<View>(element, document, {
+        name: 'outline',
         parts: options.parts,
         members: () => ({
             reveal: (offset) => {

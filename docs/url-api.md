@@ -33,7 +33,7 @@ Ids in the preview: headings get slug ids, footnote definitions `fn-<slug of the
 
 A shared document opens in full preview with the session cleared. Remote transfer is capped at 10 s and 1 MiB over the whole transfer; line endings are normalized.
 
-**Source.** A remote document keeps the URL it was fetched from (after redirects) as `source`; only a successful fetch sets it. A `#doc=` payload carries it as `source`, kept only if it is an absolute `http(s)` URL. In the preview, `relativeLinks` resolves relative `a[href]` against the source to `<path>?<query>#<absolute url>` (query parameters of the page stay, `%` escaped as `%25` because the hash is percent-decoded) and relative `img[src]` to the absolute URL; a link to the source itself with a fragment (`README.md#usage` in `README.md`) becomes the anchor `#usage`, so following it scrolls instead of fetching the document again and losing edits; anchors (`#intro`) and URLs with a scheme stay as written. Markdown links and raw HTML alike. A clicked link is a regular document load: the opened document replaces the session. Clear (⇧⌘⌫) drops the source.
+**Source.** A remote document keeps the URL it was fetched from (after redirects) as `source`; only a successful fetch sets it. A `#doc=` payload carries it as `source`, kept only if it is an absolute `http(s)` URL. In the preview, `relativeLinks` resolves relative `a[href]` against the source to `<path>?<query>#<absolute url>` (query parameters of the page stay, `%` escaped as `%25` because the hash is percent-decoded) and relative `img[src]` to the absolute URL; a link to the source itself with a fragment (`README.md#usage` in `README.md`) becomes the anchor `#usage`, so following it scrolls instead of fetching the document again and losing edits; anchors (`#intro`) and URLs with a scheme stay as written. Markdown links and raw HTML alike. A clicked link is a regular document load: the opened document replaces the session. Clear (⇧⌘⌫) drops the source. The source is the document's `location` (`document.location`): extensions and stylesheets the document declares resolve against it too.
 
 **History.** A successful load from a document hash stores `{ location, parent }` in the history entry (`location` the full URL before clearing); a failed load stores `null`, so does clear (⇧⌘⌫), and a load without hash keeps the entry's state. On load, an entry whose `parent` differs from the session document's loads its document again from `location`, like a link (full preview, caret 0, a remote document fetched again, edits made to it since lost). Same `parent`: the session holds that document, so a reload or a return from another site loads the session with its edits. Back and forward between entries of one page (a link that differs only in its hash, from a page with query parameters) fire only `popstate`: `onHistoryTraversal` reloads when the entry names a document the session doesn't hold. A page restored from the back/forward cache (`pageshow` with `persisted`) writes its document back to the session, since a document opened since may have replaced it. Several tabs share one session: a reload in a tab whose document another tab replaced loads the tab's own document again.
 
@@ -47,11 +47,11 @@ Load failure (malformed `#doc=`, unsupported or malformed URL, failed fetch, tim
 
 ## Shorthand URLs
 
-bonsai.md expands short forms wherever it loads a URL:
-- the hash (`#gist:…`);
+Shorthand URLs belong to `@bonsai/core`: `expandShorthand(url)` expands one, `resolveUrl(url, base?)` expands and resolves a relative URL. Every embedder of the packages gets them wherever bonsai loads a URL, and bonsai.md adds the hash:
+- the hash (`#gist:…`), in bonsai.md;
 - a `<bonsai-extension>`'s `src` and its `<link rel="stylesheet" href>`, and an item of a document's front matter `bonsai: extensions:`;
 - a document's `<link rel="stylesheet" href>`;
-- `styles.register({ href })` of a root or an extension.
+- `styles.register({ href })` of a root and an `href` in the `styles` of an extension's manifest.
 
 | form | expands to |
 |---|---|
@@ -64,11 +64,13 @@ bonsai.md expands short forms wherever it loads a URL:
 - `<id>`: the gist's id, lowercase hex.
 - `<revision>`: the full 40-character lowercase hash of a gist revision (`git log` of the gist, or the gist's revisions page). GitHub doesn't accept a short one.
 - `<filename>`: required, one path segment, never `.` or `..`, percent-encoded when fetched.
-- A malformed `gist:` URL loads nothing: the hash fails to load, an extension fails naming the form, a stylesheet is left out.
+- A malformed `gist:` URL loads nothing: `expandShorthand` throws `shorthand-malformed`, so the hash fails to load, an extension fails naming the form, a stylesheet is left out.
 
 The latest revision is cached by GitHub for about 5 minutes; a pinned revision never changes. Relative URLs resolve against the expanded URL, so a file beside a pinned one is pinned too: `deck.css` next to `gist:user/id@<revision>/deck.js` loads from that revision.
 
-GitHub serves gist files as `text/plain`, which browsers refuse to import as a module. An extension whose `src` fails to import is fetched as text and imported from a blob URL instead. Such a module can't use relative imports, and its `import.meta.url` is a `blob:` URL; its relative `styles.register({ href })` still resolves against its `src`. Text without a default export (`export default` or `export { … default … }`, outside `/* */` comments) is CSS: the extension is that stylesheet, scoped like a `<link rel="stylesheet">` child, its `url()` resolved against the `src`. Text that has neither a default export nor a CSS rule fails the extension.
+A `src` is one of two things: a module whose default export is a manifest (see [embedding-bonsai.md](embedding-bonsai.md#93-extensions)), or a stylesheet.
+
+GitHub serves gist files as `text/plain`, which browsers refuse to import as a module. An extension whose `src` fails to import is fetched as text and imported from a blob URL instead. Such a module can't use relative imports, and its `import.meta.url` is a `blob:` URL; a relative `href` in its manifest's `styles` and in `styles.register({ href })` still resolves against its `src`. Text without a default export (`export default`, or `export { … }` naming `default`, outside `/* */` comments) is CSS: the extension is that stylesheet, scoped like a `<link rel="stylesheet">` child, its `url()` resolved against the `src`. Text that has neither a default export nor a CSS rule fails the extension (`extension-not-loadable`).
 
 ## Query parameters
 

@@ -321,7 +321,7 @@ export function translate(options: TranslateOptions = {}): Part<PreviewAPI> {
             void pump();
         };
 
-        api.document.widgets.register({
+        api.widgets.register({
             kind: TRANSLATE_KIND,
             styles: STYLES,
             mount(root, context) {

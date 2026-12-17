@@ -1,0 +1,1 @@
+export{n as applyExtensions,t as createRoot}from"./src-CR7ktGV-.js";

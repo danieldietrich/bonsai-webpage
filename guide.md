@@ -287,11 +287,13 @@ bonsai:
 
 Bonsai loads the extension's module and its `<style>` and `<link rel="stylesheet">` children. It doesn't show the declaration in the preview. When you remove the declaration, everything the extension added goes away. When you change it, Bonsai loads it again once you pause typing. The styles apply only to Bonsai's editor and preview, not to the rest of the page. Keep blank lines out of a declaration: a blank line ends the HTML in markdown. An extension listed in the front matter loads like a `<bonsai-extension>` with only `src`; use the element to give it attributes or inline styles. A `src` may also point to a CSS file, such as a gist holding only CSS: Bonsai loads it as the extension's style sheet. An extension can be styles alone, a `<bonsai-extension>` with only a `<style>` inside: when CSS can do what you want, such as highlighting the paragraph under the mouse, prefer it to a script.
 
+To write an extension, export an object from the module as its default export: a manifest that lists what the extension adds, such as `syntax`, `styles`, `widgets`, `commands`, a part for the editor or the preview under `views`, and an `activate` function for the rest. A module that exports a function instead doesn't load, and Bonsai says how to change it.
+
 An extension runs code in Bonsai, like any HTML in a shared document. Open documents from people you trust.
 
 ### Front matter
 
-A block between two `---` lines at the very top of a document counts as metadata. It is hidden in the preview. Bonsai reads it as YAML and uses the keys under `bonsai:`, so far `extensions:` (see Extensions); other keys, such as `title` or `author`, are for other tools. Bonsai understands the YAML front matter usually holds: nested keys and lists, `[a, b]`, quoted text and `|` or `>` text blocks. When it can't read the block, for example because of anchors (`&name`) or tabs as indentation, it loads none of the block's extensions, and the browser's console says which line it stopped at.
+A block between two `---` lines at the very top of a document counts as metadata. It is hidden in the preview. Bonsai reads it as YAML and uses the keys under `bonsai:`, so far `extensions:` (see Extensions); other keys, such as `title` or `author`, are for other tools. Bonsai understands the YAML front matter usually holds: nested keys and lists, `[a, b]`, quoted text and `|` or `>` text blocks. When it can't read the block, for example because of anchors (`&name`) or tabs as indentation, it loads none of the block's extensions and says why in the browser console.
 
 ### Line breaks
 

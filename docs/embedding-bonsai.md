@@ -1,18 +1,19 @@
 ---
-description: Full reference for embedding the packages in a page: setup, theme, CSS contract, document, editor, preview, parts, syntax, widgets.
+description: Full reference for embedding the packages in a page: setup, theme, CSS contract, document, resources, errors, domain events, read-only and composed documents, editor, preview, parts, syntax, widgets, custom views, the root and extensions.
 ---
 # Embedding Bonsai
 
-Bonsai is four small packages that can be used on their own or together:
+Bonsai is five small packages that can be used on their own or together:
 
 | package | what it gives you | depends on |
 |---|---|---|
-| `@bonsai/core` | `createDocument`: the kernel holding markdown text, syntax, AST, undo history, commands and widgets, without DOM; CommonMark + GFM parser, syntax and bundles | |
+| `@bonsai/core` | `createDocument`: the kernel, the model holding markdown text, syntax, AST and undo history, without DOM; CommonMark + GFM parser, syntax and bundles; resources, shorthand URLs, structured errors | |
 | `@bonsai/view` | `createViewHost`: what every view is built on, for views of your own; `formatBinding`: key bindings as they read on the keyboard | `@bonsai/core` |
+| `@bonsai/extension` | `createRoot`: a document and the views you give it as one root on one element, commands as tools, page keys, scoped styles, extensions; `applyExtensions` | `@bonsai/core`, `@bonsai/view` |
 | `@bonsai/editor` | `createEditor`: a markdown editor on a `contenteditable` element that shows styled source | `@bonsai/core`, `@bonsai/view` |
 | `@bonsai/preview` | `createPreview`: markdown rendered as read-only HTML through a render tree | `@bonsai/core`, `@bonsai/view` |
 
-Editor and preview are views of a document. They don't depend on each other: both attach to the same document, which holds the text and the syntax, and each follows its changes (see [Quick start](#quick-start)). An app that only embeds the editor never loads preview code. Agents and apps change the document directly, and every attached view follows.
+Core, view and extension are the framework; editor and preview are the concrete views. Editor and preview are views of a document. They don't depend on each other: both are created on the same document, which holds the text and the syntax, and each follows its changes (see [Quick start](#quick-start)). An app that only embeds the editor never loads preview code. Agents and apps change the document directly, and every view follows. A root makes the document and the views you created one thing that extensions and agents talk to (see [@bonsai/extension](#bonsaiextension)); an embedder without extensions holds its instances directly.
 
 ## Contents
 1. [Setup](#setup)
@@ -23,7 +24,8 @@ Editor and preview are views of a document. They don't depend on each other: bot
 6. [Features across packages](#features-across-packages)
 7. [Widgets](#widgets)
 8. [Custom views](#custom-views)
-9. [Rules that surprise](#rules-that-surprise)
+9. [@bonsai/extension](#bonsaiextension)
+10. [Rules that surprise](#rules-that-surprise)
 
 ---
 
@@ -83,7 +85,7 @@ Page styles, themes and extensions may rely on these, and they change only with 
 - `data-source-line` on the preview's block elements;
 - `::highlight(<name>)` for the editor's decorations (`api.decorations.set(name, ranges)`).
 
-Everything else is private and changes without notice: class names inside the views (`.md-*`, `.html-inline-*`, `.math-*`), the elements the renderers emit. bonsai.md adds its root to the contract: `.bonsai-root` and its `mode` attribute (`editor`, `split`, `preview`), its children `.paper` (the editor) and `.preview`, their `::after` spacer that lets a pane scroll past the end of its text (half the pane's height, none in print; set its `height` to scroll further or less), and the slug ids of the preview's headings.
+Everything else is private and changes without notice: class names inside the views (`.md-*`, `.html-inline-*`, `.math-*`), the elements the renderers emit. A root (`@bonsai/extension`) adds the `extensions` attribute of its element (`loading`, `failed`, `active`; absent without extensions); it adds no class and lays out nothing. bonsai.md adds its own layout to the contract: `.bonsai-root` and its `mode` attribute (`editor`, `split`, `preview`), its children `.paper` (the editor) and `.preview`, their `::after` spacer that lets a pane scroll past the end of its text (half the pane's height, none in print; set its `height` to scroll further or less), and the slug ids of the preview's headings.
 
 ### Math, diagrams and code highlighting
 
@@ -144,7 +146,7 @@ import { createPreview } from '@bonsai/preview';
 import '@bonsai/editor/editor.css';
 import '@bonsai/preview/preview.css';
 
-// One document: text, syntax, AST and undo history. Both views attach to it.
+// One document: text, syntax, AST and undo history. Both views follow it.
 // bonsaiSyntax adds $…$ math, footnotes and abbreviations to CommonMark + GFM.
 const doc = createDocument({ text: '# Hello\n\nType **markdown** here, math like $e^{i\\pi} = -1$.', syntax: bonsaiSyntax });
 
@@ -171,9 +173,9 @@ The full demo, including a proofreading part and `@user` / `#123` references spl
 
 ## @bonsai/core
 
-Core is the kernel: a **document** holding markdown text, its syntax, the parsed AST, undo history, commands and widgets, without DOM. Views (the editor, the preview, your own) attach to it; agents and apps edit it directly.
+Core is the kernel: a **document**, the model holding markdown text, its syntax, the parsed AST and undo history, without DOM. Views (the editor, the preview, your own) follow it; agents and apps edit it directly. It knows no view: commands and widgets are registered on the views, and nothing lists a document's views.
 
-Public API is what `@bonsai/core`, `@bonsai/view`, `@bonsai/editor` and `@bonsai/preview` export. `@bonsai/core/internal` and `@bonsai/view/internal` hold helpers shared by bonsai's own packages; they are not public API and change without notice.
+Public API is what `@bonsai/core`, `@bonsai/view`, `@bonsai/extension`, `@bonsai/editor` and `@bonsai/preview` export. `@bonsai/core/internal` and `@bonsai/view/internal` hold helpers shared by bonsai's own packages; they are not public API and change without notice.
 
 ### 3.1 `createDocument(options)`
 
@@ -181,6 +183,9 @@ Public API is what `@bonsai/core`, `@bonsai/view`, `@bonsai/editor` and `@bonsai
 interface DocumentOptions {
     text?: string;               // markdown, line endings normalized; default ''
     syntax?: readonly Syntax[];  // syntax in order; default gfmSyntax
+    location?: string;           // the absolute URL the text was loaded from (see 3.9)
+    resources?: Resources;       // where the document gets what it refers to; default platformResources (see 3.9)
+    events?: EventFilter;        // which domain events `observe` delivers; default all of them (see 3.11)
 }
 ```
 
@@ -190,29 +195,31 @@ It returns a `BonsaiDocument`:
 |---|---|
 | `text` | current markdown |
 | `ast` | the parsed text (`MarkdownDocument`), cached per text version |
+| `location` | the absolute URL the text was loaded from, `undefined` for text written here (see [3.9](#39-location-and-resources)) |
+| `resources` | where the document gets what it refers to (see [3.9](#39-location-and-resources)) |
+| `load(content)` | replace the text and the location with other content (see [3.9](#39-location-and-resources)) |
 | `syntax` | `list()`, `register(syntax)`, `parse(source)` (see [3.5](#35-syntax-and-parsing)) |
 | `positionAt(offset)` | leaf block, owned line and innermost list item at an offset (see [3.7](#37-queries)) |
 | `isVerbatim(offset)` | whether markdown is not interpreted at an offset: code, math, front matter, strictly inside code spans and nodes the syntax declares verbatim |
 | `edit(changes, options?)` | the only way to change the text (see [3.2](#32-edits-and-undo)) |
 | `history` | `undo()`, `redo()`, `clear()` |
-| `commands` | `register`, `run`, `list` (see [3.3](#33-commands)) |
-| `widgets` | `register`, `get`, `list`, `fences` (see [Widgets](#widgets)) |
-| `on(event, handler)` | `'change'`, `'syntax'`, `'widgets'`, `'error'` |
+| `refuse(check)` | refuse edits, undos, redos and loads before they apply (see [3.2](#32-edits-and-undo)) |
+| `track(range, options?)` | follow a range through every edit (see [3.2](#32-edits-and-undo)) |
+| `on(event, handler)` | `'change'`, `'syntax'`, `'error'` |
+| `observe(handler, filter?)` | hear every domain event of the document, its views and its root (see [3.11](#311-domain-events)) |
+| `publish(type, detail?)` | publish a domain event of your own to the observers (see [3.11](#311-domain-events)) |
 | `use(part)` | install a document part (see [3.4](#34-parts-scopes-and-errors)) |
 | `scope(owner)` | the document for one owner: its registrations and edits (see [3.4](#34-parts-scopes-and-errors)) |
-| `views` | attached views, in attach order |
-| `attach(view)` | called by a view's factory, returns its `Dispose` |
 
 The events:
 
 ```ts
-doc.on('change', ({ text, changes, origin, selection }) => {}); // every text or placed-selection change, also undo and redo
+doc.on('change', ({ text, changes, author, owner, kind, selection }) => {}); // every text or placed-selection change, also undo, redo and load
 doc.on('syntax', () => {});  // the syntax changed: the AST is parsed with it, views render again
-doc.on('widgets', () => {}); // a widget kind was added or removed: views render again
-doc.on('error', ({ owner, error }) => {}); // code an owner registered threw later; bonsai carried on
+doc.on('error', ({ owner, error }) => {}); // code an owner registered threw later; bonsai carried on; error is a BonsaiError (see 3.10)
 ```
 
-A `View` (exported type) is what a view's factory attaches: `element`, `document`, an optional `selection.get()`, an optional `lastFocused()` (when the user last focused it, `performance.now()`, 0 if never), `reveal(offset)` (scroll the part showing `offset` to the middle of the view), `visibleRange()` (the text on screen, by the blocks in view), `scrollAnchors()` (source offsets and their pixel position in the element's scroll content, in document order), `use(part)`, `scope(owner)`, `on('destroy', handler)` and `destroy()`. Code that moves between views, such as scroll sync, works on `doc.views` without knowing their kind.
+A `View` (exported type) is what a view's factory returns: `name` (given when it is created: the `source` of its domain events, its key and target in a root), `element`, `document`, an optional `selection.get()`, `reveal(offset)` (scroll the part showing `offset` to the middle of the view), `visibleRange()` (the text on screen, by the blocks in view), `scrollAnchors()` (source offsets and their pixel position in the element's scroll content, in document order), `commands` (see [3.3](#33-commands)), `widgets` (see [Widgets](#widgets)), `items` (see [View items](#view-items)), `use(part)`, `scope(owner)`, `on('destroy', handler)` and `destroy()`. A view follows its document through the document's events; the document lists no views. Code that moves between views, such as scroll sync, is given the views and works on them without knowing their kind; a root holds its views (see [@bonsai/extension](#bonsaiextension)).
 
 ### 3.2 Edits and undo
 
@@ -233,54 +240,108 @@ Options (`EditOptions`):
 - `selection`: the selection after the edit, offsets into the new text. Views place it and reveal it. Without it, views keep the user's selection, mapped through the changes, and don't scroll: leave it out for agents and other programmatic writers.
 - `undo`: the undo step name, default `'edit'`. Edits of the same name in quick succession undo together; for user edits only while the caret moves at most one character. Give an edit a name that differs from the previous one to make it a step of its own.
 
-Change events carry the edit's `origin`: `'user'` for edits through the document itself, the owner for edits through a scope (`doc.scope('agent').edit(…)`, see [3.4](#34-parts-scopes-and-errors)); undo and redo fire with `'undo'` and `'redo'`. Edit through a scope for everything the user didn't type or trigger.
+Change events say who made the change and what kind it was. `owner` is whose code made it: `'user'` for edits through the document itself, the owner for edits through a scope (`doc.scope('agent').edit(…)`, see [3.4](#34-parts-scopes-and-errors)). `author` is who it was made for: the owner, unless the edit names another with `edit(changes, { author })`, as a sync adapter does for a remote user. `kind` is `'edit'`, `'undo'`, `'redo'` or `'load'` (`ChangeKind`). Edit through a scope for everything the user didn't type or trigger.
 
-An edit outside the text, unsorted or overlapping throws. An edit that changes nothing and places no selection is ignored. Undo restores the text with the selection it had, read from the first attached view that has one. `history.clear()` drops the undo and redo steps.
+An edit made inside a `change` handler changes the text at once; its event reaches the handlers after the current one, so every handler sees the changes in order.
 
-To keep offsets valid across changes, map them through each change event:
+`doc.refuse(check)` keeps text from being changed. The check gets every edit, undo, redo and load before it applies, as `{ changes, author, owner, kind }`, and returns a reason to refuse it. The refused call throws an error with the code `edit-refused`, the reason and the `owner` that refused, and the text stays as it was:
 
 ```ts
-import { mapOffset, mapRanges, diffText } from '@bonsai/core';
+const unlock = doc.refuse(({ changes }) => changes.some(change => change.from < headerEnd) ? 'the header is generated' : undefined);
+```
+
+**A read-only document** is a check that returns a reason for everything. Let one owner through, and the document is that owner's alone:
+
+```ts
+const unlock = doc.scope('read-only').refuse(edit => edit.owner === 'sync' ? undefined : 'the document is read-only');
+
+doc.scope('sync').edit({ from: 0, to: 0, insert: '# Title\n\n' }); // passes
+doc.edit({ from: 0, to: 0, insert: 'x' });                          // throws edit-refused, error.owner 'read-only'
+doc.load({ text: doc.text, location: 'https://example.com/b.md' }); // throws too: text and location stay
+```
+
+- A load asks the checks always, also when it changes only the location: the pending edit then has `kind: 'load'` and no `changes`. A check that looks only at `changes` lets such a load pass; one that protects the document as a whole returns its reason for `kind === 'load'` too.
+- The check sees `owner`, whose code edits, and `author`, who the edit is made for, and can decide by either.
+- Every refusal is also a domain event, `document.refused`, naming who tried, who refused and why (see [3.11](#311-domain-events)).
+- A read-only document still reads, tracks ranges and takes an edit that only places a selection: the checks are asked about changes of text and location.
+- In an editor, what the user types into a read-only document is refused like any edit: the editor keeps showing the document's text and takes back what the browser already typed. It reports no error; the refusal is the `document.refused` event. An edit made by code, a part or a command, still throws `edit-refused`.
+- A check that throws refuses the edit: the throw is reported as its owner's `error` (`owner-code-threw`), `document.refused` says `reason: 'its check threw'`, and the call throws `edit-refused` with the thrown value in `cause`.
+- `unlock()` makes the document editable again; a check registered through a scope goes with the scope.
+
+An edit outside the text (`range-invalid`), unsorted or overlapping (`changes-unsorted`) throws. An edit that changes nothing and places no selection is ignored. Undo restores the text with the selection of the view the edit was made through: the edit goes through that view's `document` (`view.document.edit(…)`), as every part of a view does. Redo restores the selection the undoing view had. An edit through a document that is no view's (`doc.edit` on the plain document) records no selection: views keep theirs, mapped through the change. `history.clear()` drops the undo and redo steps.
+
+An edit trims each change to the text it really replaces, so a writer that rewrites a paragraph with nearly the same text reports only what differs.
+
+To keep a place in the text valid while others edit, let the document track it:
+
+```ts
+const sentence = doc.track({ from: 120, to: 164 });
+const better = await rephrase(doc.text.slice(120, 164)); // the user keeps typing meanwhile
+if (sentence.range) doc.edit({ ...sentence.range, insert: better });
+sentence.dispose();
+```
+
+A tracked range is current inside the edit, before any `change` handler runs. Edits inside it keep it, and text inserted exactly at its edges stays outside unless you pass `{ grow: true }`. Once all its text was deleted, `range` is `undefined` for good: undo brings the text back, not the range. An empty range is a position that never goes; text inserted at it lands behind it.
+
+A mark on text that means nothing once the text changed, such as a spelling mark, passes `{ dropOnEdit: true }`: an edit touching the text of the range drops it instead of the range following the edit. Text inserted at its edges stays outside and keeps it. The editor's decorations are tracked this way.
+
+```ts
+const mark = doc.track({ from: 12, to: 15 }, { dropOnEdit: true });
+doc.on('change', () => { if (!mark.range) { /* the marked text was edited */ } });
+```
+
+`track` is the one way to keep a place through edits. To map a single offset yourself, for example against the changes of one event, use `mapOffset`:
+
+```ts
+import { mapOffset, diffText } from '@bonsai/core';
 
 let bookmark = 42;
 doc.on('change', ({ changes }) => { bookmark = mapOffset(bookmark, changes); });
 ```
 
-`mapRanges(ranges, changes)` moves ranges and drops those whose text was replaced. `diffText(before, after)` returns the single `TextChange` turning one text into another, for writers that produce a whole new text: `doc.edit(diffText(doc.text, newText))`.
+`mapOffset(offset, changes, { bias, deleted })` takes two choices. `bias` is the side the offset sticks to when text is inserted exactly at it: `'before'` (the default) stays before the insertion, `'after'` moves behind it. `deleted` says what happens when the character it sticks to is replaced: `'collapse'` (the default) moves it to the end of the replacement, `'drop'` returns `undefined`.
+
+`diffText(before, after)` returns the single `TextChange` turning one text into another, for writers that produce a whole new text: `doc.edit(diffText(doc.text, newText))`.
 
 ### 3.3 Commands
 
-A command is a capability users trigger by key and agents call by id. Commands live in the document, so every view and agent sees the same set:
+A command is a capability users trigger by key and agents call by id. It is registered on its target, the view or root it acts on: every view has `commands` (`Commands`: `register`, `run`, `list`), and so has a root. Whoever runs a command names the target by where it calls:
 
 ```ts
-const dispose = doc.commands.register({
+const dispose = editor.commands.register({
     id: 'note.append',
     description: 'Appends a line to the end of the document.',
     args: { type: 'object', properties: { line: { type: 'string' } }, required: ['line'] },
-    run: ({ line }) => doc.scope('notes').edit({ from: doc.text.length, to: doc.text.length, insert: `\n${String(line)}` }),
+    run: ({ line }) => {
+        const { text } = editor.document;
+        editor.document.edit({ from: text.length, to: text.length, insert: `\n${String(line)}` });
+    },
 });
 
-doc.commands.run('note.append', { line: 'Done.' });
-doc.commands.list(); // [{ id, description, args? }, …] without run: a tool manifest for agents
+editor.commands.run('note.append', { line: 'Done.' });
+editor.commands.list(); // [{ id, description, args? }, …] without run: a tool manifest for agents
 ```
 
-- Ids are dotted camelCase words (`format.bold`, `softBreak`), unique per document. A command that acts on one view names it with `view`; such an id may be registered once per view, and `run` runs the registration whose view had focus last (`lastFocused`), else the latest. `list()` shows each id once. `register` throws for a malformed or taken id.
-- `args` is a JSON schema of the arguments object. `run` checks `required` and the primitive `type` of each property, throws with the schema on a mismatch, and returns the command's result.
-- Built in: `undo` and `redo`. The editor's built-in parts add `format.bold`, `format.italic`, `code.wrap`, `math.wrap`, `fence.close`, `indent`, `outdent` and `softBreak` (see [4.3](#43-built-in-parts)).
-- The editor binds keys to commands with `keys.bind` (see [4.2](#42-editorapi)).
+- **Every action a user can trigger is a command.** A key, a button and an agent run the same one, and each run is a domain event: `command.ran` with the id, the arguments and the result, `command.failed` with the error when it threw (see [3.11](#311-domain-events)). An action needs no event of its own.
+- Ids are dotted camelCase words (`format.bold`, `softBreak`), unique per target. `register` throws for a malformed id (`command-id-invalid`) and for a taken one (`command-registered`). Two editors on one document each have their own commands, and a command runs in the editor it is called on.
+- `run` of an id the target lacks throws `command-unknown`, its fixes naming the target's commands.
+- `args` is a JSON schema of the arguments object. `run` checks `required` and the primitive `type` of each property, throws `argument-missing` with the schema or `argument-invalid` with the expected type, and returns the command's result.
+- The editor has `undo` and `redo` built in. Its built-in parts add `format.bold`, `format.italic`, `code.wrap`, `math.wrap`, `fence.close`, `indent`, `outdent` and `softBreak` (see [4.3](#43-built-in-parts)).
+- The editor binds keys to its commands with `keys.bind` (see [4.2](#42-editorapi)).
+- A root lists the commands of all its views with `root.manifest()` and runs one with `root.run(target, id, args)` (see [@bonsai/extension](#bonsaiextension)).
 
 ### 3.4 Parts, scopes and errors
 
-Everything is registered at run time and returns a `Dispose` that removes it again; calling it twice does nothing. That holds for `doc.on`, `doc.use`, `doc.commands.register`, `doc.syntax.register` and `doc.widgets.register`, and in the views for `use`, `on`, `keys.bind`, `nodes.attributes`, `nodes.code`, `renderHooks` and `transform`. Views render again when a registration changes their output.
+Everything is registered at run time and returns a `Dispose` that removes it again; calling it twice does nothing. That holds for `doc.on`, `doc.use`, `doc.refuse`, `doc.track` (its `dispose`) and `doc.syntax.register`, and in the views for `use`, `on`, `commands.register`, `widgets.register`, `items.add`, `keys.bind`, `nodes.attributes`, `nodes.code`, `renderHooks` and `transform`. Views render again when a registration changes their output.
 
-A **scope** is the document, or a view, for one owner (an agent, a plugin): same members, plus `owner`, `add` and `dispose`. Everything registered through it belongs to the owner, and edits through it carry the owner as origin:
+A **scope** is the document, a view or a root for one owner (an agent, a plugin): same members, plus `owner`, `add` and `dispose`. Everything registered through it belongs to the owner, and edits through it carry the owner:
 
 ```ts
-const agent = doc.scope('agent:outline');
+const agent = editor.scope('agent:outline');
 agent.commands.register({ id: 'outline.refresh', description: 'Rebuilds the outline.', run: refreshOutline });
-agent.on('change', ({ origin }) => { if (origin !== agent.owner) scheduleRefresh(); });
-agent.edit({ from: 0, to: 0, insert: '[TOC]\n\n' }); // origin 'agent:outline'
-agent.add(() => clearTimeout(refreshTimer));         // a cleanup outside bonsai
+agent.document.on('change', ({ owner }) => { if (owner !== agent.owner) scheduleRefresh(); });
+agent.document.edit({ from: 0, to: 0, insert: '[TOC]\n\n' }); // owner 'agent:outline'
+agent.add(() => clearTimeout(refreshTimer));                  // a cleanup outside bonsai
 
 agent.dispose(); // removes every registration of the scope, newest first
 ```
@@ -288,9 +349,9 @@ agent.dispose(); // removes every registration of the scope, newest first
 - `add(dispose)` collects a cleanup of something outside bonsai (timer, worker, page listener) and returns a `Dispose` that also removes it from the scope.
 - `dispose()` removes the scope's registrations and nested scopes, newest first. Edits stay in the text and the undo history. What is registered through the scope afterwards is removed at once: code still running for the owner, past an `await`, leaves nothing behind.
 - `scope(owner)` on a scope starts a nested scope with a new owner, removed with its parent.
-- A view's scope (`editor.scope(owner)`) also scopes its `document`: registrations through either belong to the owner.
+- A view's scope (`editor.scope(owner)`) also scopes its `document`: registrations through either belong to the owner. `doc.scope(owner)` scopes the document alone, for an agent that only reads and edits the text.
 
-A **part** is a function installed with `use(part)` into a document or a view: `(host) => void | Promise<void>`, where `host` is the document or view scoped to the part (`Part<Host>`). `use` keeps the owner of the host it is called on: a part installed by an agent edits as the agent, one installed on the document itself edits as `'user'`. Its `Dispose` removes everything registered through `host`, also after an `await`, and what the part registers after its `Dispose` is removed at once; anything else the part sets up goes through `host.add`. A part returning a function throws: cleanups go through `host.add`.
+A **part** is a function installed with `use(part)` into a document, a view or a root: `(host) => void | Promise<void>`, where `host` is the document, view or root scoped to the part (`Part<Host>`). `use` keeps the owner of the host it is called on: a part installed by an agent edits as the agent, one installed on the document itself edits as `'user'`. Its `Dispose` removes everything registered through `host`, also after an `await`, and what the part registers after its `Dispose` is removed at once; anything else the part sets up goes through `host.add`. A part returning a function throws (`part-returned-function`): cleanups go through `host.add`.
 
 ```ts
 import type { Part } from '@bonsai/core';
@@ -305,11 +366,18 @@ const wordCount = (status: HTMLElement): Part<BonsaiDocument> => (doc) => {
 const dispose = doc.use(wordCount(statusElement));
 ```
 
-**Errors.** What throws while `use` runs a part throws to the caller, after the part's registrations are removed. Code bonsai calls later — event handlers, key handlers, render hooks, transforms, node attributes, code highlighting, syntax rules, widgets, a part's rejected promise — is isolated: the error goes to `doc.on('error', ({ owner, error }) => …)` with the owner of the scope that registered it, the other handlers keep running, a throwing hook keeps the default rendering, a throwing syntax rule matches nothing, a throwing widget shows nothing. Without an `error` handler bonsai logs it to the console. Commands are not isolated: `commands.run` throws to its caller.
+**Destroyed and disposed.** A destroyed view or root throws on use; a disposed scope stays silent.
+
+- After `view.destroy()`, every call on the view, on its members (`commands`, `widgets`, `items`, `selection`, …) and on its scopes throws `view-destroyed`. After `root.destroy()`, every call on the root and its scopes throws `root-destroyed`. Both are not recoverable: let go of the view or root.
+- Still working then: `destroy()` (it does nothing the second time), a scope's `add` and `dispose`, properties that are read (`element`, a scope's `owner`), `view.document` and `root.document`, `root.views` and `root.element`.
+- A document outlives its views and its root: create a new view or root on it. The `document` of a destroyed view or root still reads and edits; what is registered through it is removed at once, since it is scoped like the view or root. Hold the document you created to go on listening.
+- A disposed scope whose view or root lives on doesn't throw: what is registered through it is removed at once, and its other calls work. Code of a removed owner still running past an `await` is told nothing and leaves nothing behind.
+
+**Errors.** What throws while `use` runs a part throws to the caller, after the part's registrations are removed. Code bonsai calls later — event handlers, key handlers, render hooks, transforms, node attributes, code highlighting, syntax rules, widgets, a part's rejected promise — is isolated: the error goes to `doc.on('error', ({ owner, error }) => …)` with the owner of the scope that registered it, as a `BonsaiError` (see [3.10](#310-errors)); the other handlers keep running, a throwing hook keeps the default rendering, a throwing syntax rule matches nothing, a throwing widget shows nothing. Without an `error` handler bonsai logs it to the console. Commands are not isolated: `commands.run` throws to its caller.
 
 ### 3.5 Syntax and parsing
 
-- The parser handles CommonMark + GFM tables, task lists and strikethrough, plus bonsai's block syntax: `$$…$$` math blocks, front matter, and allowlisted inline HTML spans.
+- The parser handles CommonMark + GFM tables, task lists and strikethrough, plus bonsai's block syntax: `$$…$$` math blocks, front matter (its YAML parsed into nodes, see [3.6](#36-the-ast)), and allowlisted inline HTML spans.
 - A `Syntax` adds the rest. `gfmSyntax`: extended autolinks (`autolinks`). `bonsaiSyntax`: those plus `math` (`$…$`), `footnotes` and `abbreviations`.
 - A document's syntax is `gfmSyntax` by default. `createDocument({ syntax })` replaces it: `createDocument({ syntax: bonsaiSyntax })` reads bonsai's dialect, `createDocument({ syntax: [...bonsaiSyntax, references] })` extends bonsai's dialect.
 - `doc.syntax.register(syntax)` adds a syntax after the current ones at run time; its name must be new. Its `Dispose` removes it. Both re-parse the text, fire `'syntax'`, and the views render again. `doc.syntax.list()` returns the syntax in order, as registered.
@@ -330,7 +398,35 @@ Inline types: `text`, `escape`, `entity`, `code-span`, `inline-math`, `emphasis`
 
 `inline-math`, `footnote-reference`, `abbreviation`, their definitions and extended autolinks only appear when their syntax is in the document's syntax.
 
-The AST types are exported from `@bonsai/core`; [markdown.md](markdown.md#ast) describes ranges, line ownership and markup.
+**Front matter** is the `front-matter` leaf, always the first block. Its YAML is parsed into the AST: `yaml` is a `YamlNode`, and every node, and every key of a mapping, has a `range` into the document text, so code can locate a key and edit its value in place.
+
+| node | members |
+|---|---|
+| `scalar` | `value` (`string`, `number`, `boolean` or `null`, by YAML 1.2's core schema), `range`: the value as written, with its quotes |
+| `sequence` | `items`: nodes, `range` |
+| `mapping` | `entries` in source order, each `{ key, keyRange, value, range }`: `keyRange` the key as written without its `:`, `range` from the key to the end of the value |
+
+Malformed YAML gives no `yaml` but a `problem`: `{ message, range }`, the range the line the problem is on. `yamlValue(node)` returns a node's plain value, a mapping as an object and a sequence as an array. Core knows YAML, not what a key means: `bonsai: extensions:` is read by `@bonsai/extension`.
+
+```ts
+import { createDocument, yamlValue } from '@bonsai/core';
+
+const doc = createDocument({ text: '---\ntitle: Notes\ntags: [a, b]\n---\n# Notes' });
+const [first] = doc.ast.children;
+if (first?.type === 'front-matter' && first.yaml?.type === 'mapping') {
+    const title = first.yaml.entries.find(entry => entry.key === 'title');
+    if (title) {
+        const { start, end } = title.value.range;
+        doc.edit({ from: start, to: end, insert: 'Daily notes' }); // only the value changes
+    }
+    yamlValue(first.yaml); // { title: 'Notes', tags: ['a', 'b'] }
+} else if (first?.type === 'front-matter' && first.problem) {
+    const { message, range } = first.problem; // what is malformed, and the line it is on
+    console.warn(message, doc.text.slice(range.start, range.end));
+}
+```
+
+The AST types are exported from `@bonsai/core`; [markdown.md](markdown.md#ast) describes ranges, line ownership and markup, and the YAML subset.
 
 ### 3.7 Queries
 
@@ -355,6 +451,254 @@ import { formatBinding } from '@bonsai/view';
 formatBinding('shift cmd p'); // '⇧⌘P' on a Mac
 ```
 
+### 3.9 Location and resources
+
+A document refers to things outside its text: the modules of its extensions, stylesheets, the targets of relative links. It knows where it came from and how to fetch.
+
+**`doc.location`** is the absolute URL the text was loaded from, `undefined` for text written here. It is the one base of the document's relative URLs: its extensions' `src`, its stylesheets' `href`, and whatever a part resolves (`preview.document.location`). Without a location they resolve against the page.
+
+**`doc.load({ text, location? })`** replaces the text and the location with other content in one step, so the two can't get out of step. It is one change of kind `'load'` made by the scope's owner; views render the new text, the undo history starts again, and a root reads the extensions the loaded content declares at once. It throws when a check of `refuse` refuses it: text and location stay. The checks are asked also when only the location changes (see [3.2](#32-edits-and-undo)). Leaving `location` out drops it: `doc.load({ text: '' })` clears a document.
+
+**`doc.resources`** is a `Resources`, where the document gets what it refers to. Everything following the document uses the same one: a root's extension loader, `styles.register({ href })`, the preview's `documentStyles`, a headless `applyExtensions(doc)`.
+
+```ts
+interface Resources {
+    fetchText(url: string, options?: { signal?: AbortSignal; timeoutMs?: number; maxBytes?: number }): Promise<{ text: string; url: string }>;
+    importModule(url: string): Promise<unknown>; // an import() cannot be aborted
+    importCode(code: string): Promise<unknown>;  // code as a module, without relative imports
+}
+```
+
+- `fetchText` resolves to `{ text, url }`, not a string: `url` is where the text came from after redirects, what its relative URLs resolve against. It rejects when the response is not ok (`fetch-failed`) or larger than `maxBytes` (`fetch-too-large`).
+- `timeoutMs` limits the whole fetch, headers and body, in milliseconds; there is no limit without it. When it runs out, `fetchText` rejects with `fetch-timeout`, a recoverable `BonsaiError`: load it again, or raise `timeoutMs`. The resources own the timer, so a headless agent gets the same timeout as a page. An abort through `signal` is the caller's own and rejects with what the platform throws for it, not with an error of bonsai.
+- Resources of your own implement `timeoutMs` themselves, like `maxBytes` and `signal`: pass the options on to `platformResources.fetchText`, as below, or reject with `bonsaiError({ code: 'fetch-timeout', … })` from your own timer.
+- What is requested through `doc.resources` is observable: the document wraps the resources it is given, yours too, and publishes `resource.requested`, `resource.loaded` and `resource.failed` with the URL (see [3.11](#311-domain-events)).
+- URLs passed in are absolute, shorthands already expanded. `resolveUrl(url, base?)` from `@bonsai/core` does both and returns a `URL`: it expands a shorthand (`gist:…`, see [url-api.md](url-api.md#shorthand-urls)), resolves a relative URL against `base`, and throws `url-unresolved` for a relative URL without one, `shorthand-malformed` for a malformed shorthand. `expandShorthand(url)` only expands.
+- The default is `platformResources`: the platform's `fetch` and `import()`, without side effects. Pass your own to cache, restrict or fake; a test fakes loading in this one place:
+
+```ts
+import { createDocument, platformResources, type Resources } from '@bonsai/core';
+
+const allowed = (url: string): boolean => new URL(url).origin === 'https://example.com';
+const resources: Resources = {
+    fetchText: (url, options) => allowed(url) ? platformResources.fetchText(url, options) : Promise.reject(new Error(`${url} is not allowed`)),
+    importModule: url => allowed(url) ? platformResources.importModule(url) : Promise.reject(new Error(`${url} is not allowed`)),
+    importCode: () => Promise.reject(new Error('inline extensions are not allowed')),
+};
+const doc = createDocument({ text, resources });
+```
+
+**Loading content headless.** An agent or a server without a view loads a document in three steps: resolve the URL, fetch the text, create the document with its location. Applying the extensions it declares is the explicit fourth (see [9.4](#94-extensions-without-a-root)).
+
+```ts
+import { createDocument, platformResources, resolveUrl } from '@bonsai/core';
+import { applyExtensions } from '@bonsai/extension';
+
+const url = resolveUrl('gist:0123456789abcdef/notes.md').href;
+const fetched = await platformResources.fetchText(url, { timeoutMs: 10_000, maxBytes: 1_048_576 });
+const doc = createDocument({ text: fetched.text, location: fetched.url });
+const extensions = applyExtensions(doc);
+```
+
+Other content into a document that exists goes through the document's own resources and `load`:
+
+```ts
+const fetched = await doc.resources.fetchText(resolveUrl('other.md', doc.location).href);
+doc.load({ text: fetched.text, location: fetched.url });
+```
+
+### 3.10 Errors
+
+Every error bonsai throws or reports is a `BonsaiError`: an `Error` whose `name` is `'BonsaiError'`, written for an agent to act on.
+
+| field | meaning |
+|---|---|
+| `code` | a stable kebab-case name of the failure, the same whatever the message says: `edit-refused`, `command-unknown` |
+| `reason` | what happened, starting with where: `commands.run: the editor has no command 'format.bild'` |
+| `fixes` | what to do, each a complete instruction; any one of them is enough. Empty when not recoverable and nothing helps |
+| `recoverable` | whether one of `fixes` makes the same intent succeed |
+| `owner` | whose code failed, when bonsai called code of an owner: `'extension:<src>'`, `'user'` |
+| `cause` | what was thrown underneath |
+
+- **Recoverable** means: do one of `fixes`, and what you wanted succeeds. Not recoverable are the use of something that is gone (a widget instance whose fence left the text, a destroyed view or root: `view-destroyed`, `root-destroyed`), a broken invariant of bonsai and a missing platform feature.
+- **`message`** is put together from the fields, `<reason>.`, then ` Not recoverable.` when it is not, then ` Fix: <fix> Or: <fix>`. Read the fields; branch on `code`, never on the wording.
+- **`isBonsaiError(value)`** tells an error of bonsai from anything else, also across copies of the module.
+- **The `error` event always carries one.** What an owner's code threw is wrapped: `code: 'owner-code-threw'`, the thrown value in `cause`. A `BonsaiError` passes through with `owner` set.
+
+```ts
+import { isBonsaiError } from '@bonsai/core';
+
+doc.on('error', ({ owner, error }) => {
+    console.warn(owner, error.code, error.reason, error.fixes, error.cause);
+});
+
+try {
+    doc.edit({ from: 0, to: 0, insert: '# Title\n\n' });
+} catch (error) {
+    if (!isBonsaiError(error)) throw error;
+    if (error.code === 'edit-refused') { /* that text is protected: edit elsewhere */ }
+    else if (error.recoverable) { /* follow one of error.fixes, try again */ }
+    else throw error;
+}
+```
+
+`bonsaiError({ code, reason, fixes?, recoverable?, owner?, cause? })` builds one for your own parts and views, `recoverable` true by default.
+
+### 3.11 Domain events
+
+`doc.observe(handler)` hears every domain event of the document and of what is built on it, its views and its root, one at a time as it happens. A domain event is something that happened at application level and may have had side effects, so each one can be a trigger for an agent. It returns a `Dispose`; through a scope, the observer goes with the scope.
+
+```ts
+interface DomainEvent {
+    type: string;    // dotted lowercase, the area first: 'document.change', 'command.ran'
+    source: string;  // where it happened: 'document', 'root', or the name of the view
+    owner?: string;  // whose code caused it, where that is known
+    detail: Readonly<Record<string, unknown>>; // what happened, by type
+}
+```
+
+An agent observes and reacts:
+
+```ts
+const agent = doc.scope('agent:reviewer');
+agent.observe((event) => {
+    if (event.owner === agent.owner) return; // what the agent did itself
+    switch (event.type) {
+        case 'document.change':
+            if (event.detail.kind !== 'load') review(agent);
+            break;
+        case 'command.ran':
+            if (event.source === 'root' && event.detail.id === 'share') console.log('shared');
+            break;
+        case 'resource.failed':
+            if (typeof event.detail.url === 'string') retry(event.detail.url);
+            break;
+    }
+});
+```
+
+The types bonsai publishes:
+
+| type | source | owner | detail |
+|---|---|---|---|
+| `document.change` | `'document'` | whose code made the change | `{ kind, author, changes, location }` |
+| `document.refused` | `'document'` | who tried | `{ kind, author, by, reason }`: `by` is the owner of the check that refused |
+| `syntax.registered`, `syntax.removed` | `'document'` | who registered it | `{ name }` |
+| `error` | `'document'` | whose code failed | `{ error }`, a `BonsaiError`: what the `error` event carries |
+| `resource.requested`, `resource.loaded`, `resource.failed` | `'document'` | | `{ as, url?, error? }`: `as` is `'text'`, `'module'` or `'code'`; no `url` for code; `error` what the request rejected with |
+| `command.registered`, `command.removed` | the target | | `{ id }` |
+| `command.ran` | the target | | `{ id, args, result }` |
+| `command.failed` | the target | | `{ id, args, error }` |
+| `view.created`, `view.destroyed` | the view | | `{}` |
+| `view.selection` | the view | | `{ from, to }`: the editor's selection changed |
+| `widget.registered`, `widget.removed` | the view | who registered the kind | `{ kind }` |
+| `widget.mounted` | the view | | `{ kind, range }`: the fence's range |
+| `widget.disposed` | the view | | `{ kind }` |
+| `widget.shared` | the view | | `{ kind, value }`: a fence's shared state was set |
+| `item.added`, `item.removed` | the view | who added it | `{ slot }` |
+| `root.created` | `'root'` | | `{ views }`: the names of its views |
+| `root.destroyed` | `'root'` | | `{}` |
+| `extension.loading`, `extension.active`, `extension.failed`, `extension.removed` | `'root'`, or `'document'` for `applyExtensions` | `extension:<src>` or `extension:inline` | `{ from, src?, error? }`: `from` is `'page'` or `'document'` |
+
+- **`source`** is `'document'`, `'root'`, or for a view and its commands the name it was created with, in a root or not, from `view.created` on: `'editor'` and `'preview'` by default, `'view'` for a view of your own without a `name`.
+- **Not published**: rendering, DOM patching, key dispatch, DOM queries. A preview's `render` and an editor's `keydown` stay events of the view (`view.on`).
+- **bonsai.md adds `mode.changed`**, source `'root'`, detail `{ mode }`, whenever its view mode changes. Its actions (share, clear, view mode, scroll sync) are commands and arrive as `command.ran`.
+- **Changes arrive after the `change` handlers.** `document.change` is published once every `on('change')` handler saw the change; its detail carries the changes, not the text: read `doc.text`.
+- **An observer that throws is logged** with `console.error`, not reported as `error`: it would hear its own failure. The other observers still hear the event.
+- **Nothing is kept.** An event reaches the observers there are when it happens; there is no replay for one that comes later.
+
+**The filter.** `createDocument({ events: { allow, deny } })` decides what can be observed at all, for every observer of the document. An entry is a type (`'view.selection'`) or an area (`'resource.*'`). A type passes when `allow` is absent or matches it, and `deny` doesn't match it.
+
+```ts
+const quiet = createDocument({ text, events: { deny: ['view.selection', 'resource.*'] } });
+const narrow = createDocument({ text, events: { allow: ['document.*', 'command.ran'] } });
+```
+
+By default everything is observable, selection changes and the URLs of fetched resources included; see [security.md](security.md#what-the-event-stream-exposes) for what that exposes. The filter is fixed at creation.
+
+An observer narrows what it hears itself with a filter of the same shape as second argument. The document's filter applies first: an observer's filter never widens it.
+
+```ts
+doc.observe(handler, { allow: ['document.*'], deny: ['document.refused'] });
+```
+
+**Events of your own.** `doc.publish(type, detail?)` publishes a domain event to the observers. A part, an extension and an embedder reach it through the document they hold: `api.document.publish` in a view part, `root.document.publish` in a root part or an extension's `activate`, `doc.publish` headless. That host is the event's `source`.
+
+```ts
+doc.scope('proofread').publish('proofread.done', { issues: 2 });
+// { type: 'proofread.done', source: 'document', owner: 'proofread', detail: { issues: 2 } }
+```
+
+- **`type`** is dotted lowercase with an area of your own first (`proofread.done`); anything else throws `event-type-invalid`. The areas of bonsai's own events are reserved, `document`, `syntax`, `command`, `resource`, `view`, `widget`, `item`, `root` and `extension`: a type in one of them throws `event-type-reserved`.
+- **`detail`** is plain data, `{}` by default.
+- **`source`** is the host the document was reached through: the view's name through a view's document (`api.document`, `view.document`), `'root'` through the root's (`root.document`), `'document'` on a document reached directly (`createDocument()`, `doc.scope(…)`).
+- **`owner`** is the owner of the scope it was published through: the part's or extension's name, `'user'` for the unscoped document.
+- What a part does through commands, edits, widgets and items is in the stream already; publish what none of them says.
+
+A view of your own publishes its events with `host.publish` (see [Custom views](#custom-views)).
+
+### 3.12 A document composed of others
+
+Documents, tracked ranges, `refuse` and edits on behalf of an author are enough to build a document that is a live projection of others, without any further primitive. The [compose example](../examples/compose/compose.md) does it headless: one document per day of an agent's memories, and a composed one showing the memories tagged `#decision` in date order.
+
+```ts
+import { createDocument } from '@bonsai/core';
+import { blocksTagged, compose } from './compose/compose';
+
+const monday = createDocument({ text: '# Monday\n\nUse tabs. #decision\n\nLunch was late.\n' });
+const tuesday = createDocument({ text: '# Tuesday\n\nShip on Friday. #decision\n' });
+const decisions = createDocument();
+
+const stop = compose(decisions, {
+    sources: [{ title: '2026-12-14', document: monday }, { title: '2026-12-15', document: tuesday }],
+    select: blocksTagged('#decision'),
+});
+decisions.text; // '## 2026-12-14\n\nUse tabs. #decision\n\n## 2026-12-15\n\nShip on Friday. #decision\n\n'
+
+const from = decisions.text.indexOf('Friday');
+decisions.scope('agent:planner').edit({ from, to: from + 6, insert: 'Thursday' });
+tuesday.text; // '# Tuesday\n\nShip on Thursday. #decision\n'
+```
+
+How it works, in the order of the code:
+
+1. **It writes as an owner of its own.** `target.scope('compose')` and a scope of every source: its edits are told from everyone else's by `owner`, and `stop()` disposes the scopes with everything registered through them.
+2. **It composes on every change of a source.** `select(document)` returns the ranges of a source to show, read from its AST; the composed text is a `## <title>` heading per source that has excerpts, the excerpts below it, written with `edit(diffText(old, new))` as one change.
+3. **It follows each excerpt with a tracked range.** The document moves the range with every edit of the composed text, so the excerpt an edit belongs to is found again afterwards:
+
+   ```ts
+   composed: composed.track({ from: at, to: at + range.to - range.from }, { grow: true }),
+   ```
+
+   `grow` counts text typed at an edge of an excerpt as the excerpt's.
+4. **It refuses what has no source.** Headings and the space between excerpts are generated, an edit there would be lost with the next change of a source:
+
+   ```ts
+   composed.refuse((edit) => {
+       if (edit.owner === OWNER) return undefined;
+       if (edit.kind === 'load') return 'the document is composed of others, load into one of them';
+       return edit.changes.every(change => excerptAt(change.from, change.to))
+           ? undefined
+           : 'only the excerpts can be edited, headings and the space between excerpts are generated';
+   });
+   ```
+
+5. **It carries an edit of an excerpt back to its source, for whoever made it.** After a change of the composed text by anyone else, every excerpt whose text differs from its source is written there, all changes of one source as one edit:
+
+   ```ts
+   for (const [source, sourceChanges] of edits) source.edit(sourceChanges, { author });
+   ```
+
+   The source's change event says `owner: 'compose'` and `author: 'agent:planner'`: whose code edited, and for whom. Then it composes again, so an excerpt that no longer is one (its tag was removed) leaves the composed text.
+
+The composed document is a document like any other: an editor or a preview shows it, an agent reads and edits it, an undo in it is carried back to the source like any edit.
+
+What it doesn't solve:
+
+- **Undo doesn't span documents.** Each document has its own history. An undo in the composed document reaches the source as a new edit, and an undo in a source shows in the composed text as a new change.
+- **An edit across two excerpts is refused**, and so is an edit in generated text. One `edit` may hold several changes, each inside an excerpt of its own, also of different sources.
+- **Other content can't be loaded into it**: load into one of the sources.
+
 ---
 
 ## @bonsai/editor
@@ -367,28 +711,31 @@ The editor turns a `contenteditable` element into a markdown editor that shows *
 interface EditorOptions {
     caret?: number;              // caret offset after the initial render, centered in view when > 0
     parts?: Part<EditorAPI>[];   // installed in order with use, before the first render
+    name?: string;               // the view's name; default 'editor'
 }
 ```
 
-The text, its syntax and the undo history come from the document `doc`. It returns an `EditorAPI`, a `View` attached to `doc`. Parts receive it scoped to themselves (see [3.4](#34-parts-scopes-and-errors)).
+The text, its syntax and the undo history come from the document `doc`. It returns an `EditorAPI`, a `View` of `doc`. Parts receive it scoped to themselves (see [3.4](#34-parts-scopes-and-errors)).
 
 ### 4.2 `EditorAPI`
 
 | member | purpose |
 |---|---|
+| `name` | the view's name: `'editor'`, or the `name` option |
 | `element` | the editor element |
 | `document` | the document the editor shows and edits, scoped like the editor |
 | `selection` | `get()`, `set(range)` (no scrolling), `reveal()` (caret into view), `center()` (caret to the middle), `restore()` (the last selection made while the editor was editable); ranges are `{ from, to }` |
 | `decorations` | `set(name, ranges)`, `get(name)`, `clear(name)`: named ranges styled with `::highlight(name)` (see [4.5](#45-programmatic-edits-and-decorations-agents-proofreaders)) |
 | `nodes` | `attributes(name, (node) => attributes)`: attributes on the nodes of the syntax `name`; `code((code, language) => runs)`: spans with classes in fenced code (see [6.3](#63-editor-node-attributes)) |
-| `keys` | `bind(binding, commandId, args?)`: run the document's command, with `args`, when the binding is pressed in the editor; the command checks `args` against its schema when the key runs it |
+| `commands` | `register`, `run`, `list`: the commands acting on this editor (see [3.3](#33-commands)) |
+| `keys` | `bind(binding, commandId, args?)`: run the editor's command, with `args`, when the binding is pressed in the editor; the command checks `args` against its schema when the key runs it |
 | `use(part)` | install a part at any time, returns its `Dispose` (see [4.4](#44-writing-a-part)) |
 | `scope(owner)` | the editor for one owner, its `document` scoped with it (see [3.4](#34-parts-scopes-and-errors)) |
 | `on(event, handler)` | `'keydown'`, `'input'`, `'selection'`, `'destroy'` |
-| `widgets` | `show(kinds)`, `shows(kind)`, `mount(host)`: none shown by default, the fences stay text; a part mounts hosts outside the element (see [Widgets](#widgets)) |
+| `widgets` | `register(widget)`, `list()`, `fences()`, `mount(host, fence)`: the fences stay text; a part mounts hosts outside the element (see [Widgets](#widgets)) |
 | `reveal(offset)` | scroll the text at `offset` to the middle of the view; the selection stays |
 | `visibleRange()` | the text on screen, by the blocks in view |
-| `destroy()` | fire `'destroy'`, dispose the installed parts, scopes and registrations, detach from the document, remove listeners and the `.bonsai-editor` class |
+| `destroy()` | fire `'destroy'`, dispose the installed parts, scopes and registrations, stop following the document, remove listeners and the `.bonsai-editor` class |
 
 `selection.get()` returns the selection while the user is in the editor, else the last one made there. The events:
 
@@ -413,7 +760,7 @@ Without parts, the editor only responds to undo and redo. Add what you need:
 | `autoIndent` | | ↩ continues list and blockquote prefixes; on an empty line it leaves the innermost level |
 | `indentOutdent({ indent, outdent })` | `indent`, `outdent` | indents or outdents by 2 spaces; on a list item it nests under the previous item or moves up to the parent list |
 
-The options of `format` and `indentOutdent` are key bindings (see [3.8](#38-key-binding-strings)). Their commands are registered on the document, so agents run them by id too: `doc.commands.run('format.bold')` toggles bold on the editor's selection.
+The options of `format` and `indentOutdent` are key bindings (see [3.8](#38-key-binding-strings)). Their commands are registered on the editor, so agents run them by id too: `editor.commands.run('format.bold')` toggles bold on that editor's selection. Two editors on one document each have their own.
 
 ### 4.4 Writing a part
 
@@ -443,8 +790,7 @@ import type { EditorAPI } from '@bonsai/editor';
 
 export function insertDate(key: string): Part<EditorAPI> {
     return (api) => {
-        api.document.commands.register({
-            view: api, // per editor: two editors on one document both install it
+        api.commands.register({
             id: 'insert.date',
             description: "Inserts today's date at the caret in the editor.",
             run: () => {
@@ -485,7 +831,7 @@ api.document.scope('proofread').edit(changes, { undo: 'proofread' });
 }
 ```
 
-Decorations use the CSS Custom Highlight API and never touch the editor DOM. `get` returns the ranges sorted, after mapping through edits. Browsers without the API still keep and move the ranges, but don't show them. If an async check comes back after the text has changed, its offsets are stale: compare `api.document.text` with the text you checked before applying it. [proofread.ts](../examples/proofread.md) shows the complete pattern, including a command and its key.
+Decorations use the CSS Custom Highlight API and never touch the editor DOM. `get` returns the ranges sorted, where they are after the edits: each is a tracked range with `dropOnEdit` (see [3.2](#32-edits-and-undo)). Browsers without the API still keep and move the ranges, but don't show them. If an async check comes back after the text has changed, its offsets are stale: compare `api.document.text` with the text you checked before applying it. [proofread.ts](../examples/proofread.md) shows the complete pattern, including a command and its key.
 
 ### 4.6 Undo
 
@@ -503,13 +849,15 @@ The preview renders a document as read-only HTML. It patches the DOM in place, s
 interface PreviewOptions {
     parts?: Part<PreviewAPI>[]; // installed in order with use, before the first render
     delay?: number;             // ms after the last text change before rendering; default 0
+    name?: string;              // the view's name; default 'preview'
 }
 ```
 
-It returns a `PreviewAPI`, a `View` attached to `doc`:
+It returns a `PreviewAPI`, a `View` of `doc`:
 
 | member | purpose |
 |---|---|
+| `name` | the view's name: `'preview'`, or the `name` option |
 | `element` | the preview element |
 | `document` | the document the preview shows, scoped like the preview |
 | `update()` | render now, also while hidden, also after state a hook or transform reads changed; leaves the DOM alone when the transformed HTML equals the last patch's |
@@ -518,10 +866,11 @@ It returns a `PreviewAPI`, a `View` attached to `doc`:
 | `use(part)` | install a part at any time, returns its `Dispose` |
 | `scope(owner)` | the preview for one owner, its `document` scoped with it (see [3.4](#34-parts-scopes-and-errors)) |
 | `on(event, handler)` | `'render'` (after a render changed the DOM), `'destroy'` |
-| `widgets` | `show(kinds)`, `shows(kind)`, `mount(host)`: every kind shown by default, `widgets` option to name some (see [Widgets](#widgets)) |
+| `commands` | `register`, `run`, `list`: the commands acting on this preview (see [3.3](#33-commands)) |
+| `widgets` | `register(widget)`, `list()`, `fences()`, `mount(host, fence)`: a host replaces each fence of a kind registered on the preview (see [Widgets](#widgets)) |
 | `reveal(offset)` | scroll the element rendered from `offset`'s line to the middle of the view |
 | `visibleRange()` | the source text of the elements on screen |
-| `destroy()` | fire `'destroy'`, dispose the installed parts, scopes, registrations and widgets, detach from the document, remove listeners and the `.bonsai-preview` class |
+| `destroy()` | fire `'destroy'`, dispose the installed parts, scopes, registrations and widgets, stop following the document, remove listeners and the `.bonsai-preview` class |
 
 ```ts
 import { createDocument } from '@bonsai/core';
@@ -531,17 +880,17 @@ const doc = createDocument({ text: '# Hello' });
 const preview = createPreview(element, doc);
 ```
 
-The preview has no built-in parts (see [Math, diagrams and code highlighting](#math-diagrams-and-code-highlighting)).
+The preview installs no parts by itself (see [Math, diagrams and code highlighting](#math-diagrams-and-code-highlighting)). It exports one to opt into, `documentStyles` (see [5.6](#56-document-styles)).
 
-The preview follows its document: it renders on creation, after every text change (`delay` ms after the last one), and when the syntax, the widget kinds, its hooks or its transforms change. A preview that is in the page but not visible skips rendering; call `update()` when you show it. Transforms run on every render, and a render whose transformed HTML equals the last patch's leaves the DOM alone: changes a script in the page made to the preview stay until the document, the hooks or the transforms' result change. A hook or transform reading state outside the document, such as an answer arriving later, calls `update()` when that state changes.
+The preview follows its document: it renders on creation, after every text change (`delay` ms after the last one), and when the syntax, the widget kinds registered on it, its hooks or its transforms change. A preview that is in the page but not visible skips rendering; call `update()` when you show it. Transforms run on every render, and a render whose transformed HTML equals the last patch's leaves the DOM alone: changes a script in the page made to the preview stay until the document, the hooks or the transforms' result change. A hook or transform reading state outside the document, such as an answer arriving later, calls `update()` when that state changes.
 
 Copying from the preview puts plain text on the clipboard, not HTML.
 
-The document's raw HTML reaches the page as written (see [5.5](#55-raw-html-and-sanitizing)).
+The document's raw HTML reaches the page as written (see [5.5](#55-raw-html-and-sanitizing)), except `<bonsai-extension>` elements: they declare extensions, are no content, and the preview always leaves them out.
 
 ### 5.2 Preview parts
 
-A preview part is a `Part<PreviewAPI>`: `(api) => void | Promise<void>`, where `api` is the preview scoped to the part. What it registers through `api` (`renderHooks`, `transform`, `on`, nested `use`) is removed with it, like in the editor (see [4.4](#44-writing-a-part)). It does three kinds of work:
+A preview part is a `Part<PreviewAPI>`: `(api) => void | Promise<void>`, where `api` is the preview scoped to the part. What it registers through `api` (`renderHooks`, `transform`, `on`, `commands.register`, `widgets.register`, nested `use`) is removed with it, like in the editor (see [4.4](#44-writing-a-part)). It does three kinds of work:
 - **Change what is rendered** (attributes, elements, content): register render hooks with `api.renderHooks` (see [6.4](#64-preview-render-hooks)). Their output survives updates.
 - **Change the markup** of every render before it reaches the page (add attributes, wrap, split, move or remove elements): register a transform with `api.transform` (see [5.5](#55-raw-html-and-sanitizing)). Don't change the page after `render` instead: the next render of a changed document undoes it and reports a change across the whole preview.
 - **Measure the page**: `api.on('render', …)` runs only after a render that changed the DOM.
@@ -567,7 +916,7 @@ If a part needs a third-party library, load it with a dynamic `import()` the fir
 
 ### 5.3 Scroll sync anchors
 
-Rendered elements carry `data-source-line` (0-based source line). The preview's `scrollAnchors()` turns the shown ones into offsets with pixel positions (an element a stylesheet hides has no position), like the editor's for its blocks with text; bonsai.md's scroll sync interpolates between the anchors of any two views. The preview's `reveal(offset)` and `visibleRange()` are built on them too, so code that only needs to show an offset or read what is on screen can use the `View` members of every view in `doc.views`.
+Rendered elements carry `data-source-line` (0-based source line). The preview's `scrollAnchors()` turns the shown ones into offsets with pixel positions (an element a stylesheet hides has no position), like the editor's for its blocks with text; bonsai.md's scroll sync interpolates between the anchors of any two views. The preview's `reveal(offset)` and `visibleRange()` are built on them too, so code that only needs to show an offset or read what is on screen can use the `View` members of every view it is given.
 
 ### 5.4 Rendering without a live element
 
@@ -597,6 +946,21 @@ const preview = createPreview(element, doc, { parts: [sanitize] });
 ```
 
 Its rules and reasons are in [security.md](security.md). Code inserting `renderPreviewHTML` output itself cleans it with the example's `cleanHtml`.
+
+### 5.6 Document styles
+
+A document may bring its own look: `<style>` elements and `<link rel="stylesheet">` in its raw HTML. Without a part they reach the page as written and style the whole page. `documentStyles` is the part that makes them the preview's alone; add it to the preview's `parts`:
+
+```ts
+import { createPreview, documentStyles } from '@bonsai/preview';
+
+const preview = createPreview(element, doc, { parts: [documentStyles] });
+```
+
+- Every `<style>` of the rendered HTML is scoped to the preview with `@scope`, in the cascade layer `bonsai.document`: it beats the views' and the widgets' CSS whatever the specificity. Selectors match within the preview (`h1`, `:scope` for the preview itself); `:root` and `body` match nothing, `@import` doesn't work. A `<style>` inside an SVG stays the SVG's.
+- A `<link rel="stylesheet" href>` never reaches the page as a link: its stylesheet is fetched through `doc.resources.fetchText` and inlined, scoped the same way, its `url()`s resolved against it. A relative `href` resolves against `doc.location`, the page without one; shorthands expand.
+- A stylesheet that can't be resolved or fetched is left out and reported once as the document's `error`, `stylesheet-not-loaded`.
+- The sanitizing transform of [5.5](#55-raw-html-and-sanitizing) removes `<style>` and `<link>`: with it, a document's styles don't apply.
 
 ---
 
@@ -788,7 +1152,7 @@ A widget is interactive UI for a fenced code block: a chart, a form, a control. 
 ```
 ````
 
-Register a kind on the document; both views render it, or only those its `views` name:
+Register a widget on the view that shows it. The preview then renders it in place of the fence:
 
 ```ts
 import type { Widget } from '@bonsai/core';
@@ -809,38 +1173,36 @@ const counter: Widget = {
     },
 };
 
-const disposeCounter = doc.widgets.register(counter);
+const disposeCounter = preview.widgets.register(counter);
 ```
 
-- **Kinds** match `[a-z][a-z0-9-]*` and are unique per document; `widgets.register` throws otherwise. Adding or removing a kind fires `'widgets'`, and the views render again. `widgets.get(kind)` returns the widget as registered, `widgets.list()` the registered kinds.
-- **`widgets.fences()`** lists the fences of registered kinds in document order as `{ key, kind, range }`. A fence keeps its key through every edit that keeps the start of its opening line and its kind: typing around or inside it, other fences added or removed, a replacement of the whole text that changes other parts only. A new fence, a changed kind word or a fence brought back by undo gets a new key; keys are never reused.
+- **Kinds** match `[a-z][a-z0-9-]*` and are unique per view; `widgets.register` throws otherwise (`widget-kind-invalid`, `widget-kind-registered`). Registering or removing a kind renders the view again. `widgets.list()` returns the kinds registered on the view.
+- **Registering is showing.** A view shows the fences of the kinds registered on it; a fence of a kind the view lacks shows as a code block. Register the widget on every view that should show it: this is the one programmatic way. An extension declares `widgets` in its manifest and the root registers them on every one of its views (see [9.3](#93-extensions)).
+- **`widgets.fences()`** lists the fences of the kinds registered on the view in document order as `WidgetFence` objects, `{ kind, range }`. **The object is the fence's identity**: every view of the document hands out the same object for a fence as long as it lives, so compare fences with `===` and key a `Map` by them. The document follows each fence with a tracked range: `fence.range` is live, where the fence is now with its fence lines included, and `undefined` once the fence is gone. A fence stays the same object through every edit that keeps the start of its opening line and its kind: typing around or inside it, other fences added or removed, a replacement of the whole text that changes other parts only. Its range never drops because its text was edited: the state in a fence is there to be edited, by people and agents, also at the same time. A new fence, a changed kind word or a fence brought back by undo is a new object.
 - **Errors**: a `mount`, `update` or `dispose` that throws is reported as `error`; a widget whose `mount` throws shows nothing, the others keep running.
-- **`mount(root, context)`** gets `root`, an empty element in the light DOM of the view's `<bonsai-widget>` host, owned by bonsai: fill it. It inherits the view's font and colors and page CSS reaches it, as any element on the page; ARIA references, focus, forms and selection work as everywhere. `context` holds `source` (the fence's content), `document`, `key` (the fence's key), `id(name)`, `write` and `shared`.
+- **`mount(root, context)`** gets `root`, an empty element in the light DOM of the view's `<bonsai-widget>` host, owned by bonsai: fill it. It inherits the view's font and colors and page CSS reaches it, as any element on the page; ARIA references, focus, forms and selection work as everywhere. `context` holds `source` (the fence's content), `document`, `id(name)`, `write` and `shared`.
 - **`styles`** is the widget's CSS, scoped to its host (`:scope`) and what is inside, in the layer `bonsai.widget`: it beats the view's CSS whatever the specificity, and the page's CSS beats it. A property the widget doesn't set inherits from the view, so a widget blends in by default; `* { all: revert; }` first drops the view's styles inside it. Custom properties the widget documents (`--poll-accent`) let a page restyle it. A look or state CSS can express (`:hover`, `:checked`, `:has()`, an open `<details>`) belongs here, not in listeners: nothing to keep in sync, nothing to remove in `dispose`.
 - **Events** bubble from the widget through the view to your page, as on any page; a widget tells the page something with a bubbling `CustomEvent`. A widget that handles an event calls `preventDefault()`: bonsai's listeners on the way (bonsai.md's page keys, the preview's `copy`) skip an event whose `defaultPrevented` is set, and your page still sees it. `stopPropagation()` hides it from everyone above.
-- **`context.shared`** holds state the instances of one fence share across views but that isn't content: the open tab, a playback position. `shared.get()` returns the value last set (`undefined` before), so an instance mounted later starts from it; `shared.set(value)` calls the `shared.on('change', handler)` handlers of every instance, the caller's included, and changes nothing for an equal value. The document holds it in memory: it is never written to the text, never saved, and goes with the fence. Handlers are removed with their instance.
+- **`context.shared`** holds state the instances of one fence share across the views of the document but that isn't content: the open tab, a playback position. `shared.get()` returns the value last set (`undefined` before), so an instance mounted later starts from it; `shared.set(value)` calls the `shared.on('change', handler)` handlers of every instance, the caller's included, and changes nothing for an equal value. It is held in memory: it is never written to the text, never saved, and goes with the fence. Handlers are removed with their instance.
 - **`context.id(name)`** returns an element id unique to the instance in its view and the same when it mounts again: use it for `<label for>`, `aria-labelledby` and other references, never a fixed id, which would repeat in every view showing the widget.
 - **The instance** `mount` returns has `dispose()`, which removes listeners, timers and workers, and an optional `update(source)`, called when the fence's content changes. Without `update`, a changed fence mounts the widget again.
-- **`write(source)`** replaces the fence's content as one undo step with origin `widget:<kind>`; every view's instance then gets `update`. It throws when the fence is inside a list or a blockquote, or is gone.
+- **`write(source)`** replaces the fence's content as one undo step with owner `widget:<kind>`; every view's instance then gets `update`. It throws when the fence is inside a list or a blockquote (`fence-nested`), or is gone (`fence-gone`, not recoverable: the instance is disposed).
 - **Each view mounts its own instance**: keep the state in the fence, not in the instance.
-- **Views choose the kinds they show.** The preview shows every registered kind, the editor and custom views none; a view not showing a kind shows its fence as if no widget were registered. Pass `widgets: ['chart']` (or `'*'`) to `createPreview`, `createEditor` or `createViewHost`, and add kinds at run time with `view.widgets.show(['chart'])`, which returns a `Dispose`.
-- **In the preview**, a `<bonsai-widget kind="…" key="…">` host replaces the fence, with the fence's `data-source-line`. Text typed around the fence keeps the host and the widget's DOM: focus, a playing video, a running computation stay.
-- **In the editor**, the fence stays editable text. A part hosting widgets shows their kinds and mounts hosts of its own outside the editor element, such as a layer beside the fence:
+- **Actions are commands.** The widget context has no commands: a widget that offers an action runs a command of the view or root it was registered on, reached from the closure of the code that registered it (`preview.commands.run(id)`, with a root `root.run(target, id, args)`).
+- **In the preview**, a `<bonsai-widget kind="…">` host replaces the fence, with the fence's `data-source-line`. Text typed around the fence keeps the host and the widget's DOM: focus, a playing video, a running computation stay. The host also carries a `key` attribute: it is internal to the preview, which matches hosts by it when it patches its DOM; its value and its presence may change, so don't read or set it, identify a fence by its object.
+- **In the editor**, the fence stays editable text, also for a kind registered on it. A part hosting widgets registers their kinds on the editor and mounts hosts of its own outside the editor element, such as a layer beside the fence:
 
 ```ts
 editor.use((part) => {
-    part.widgets.show(['counter']);
-    for (const { kind, key } of part.document.widgets.fences()) {
-        const host = document.createElement('bonsai-widget');
-        host.setAttribute('kind', kind);
-        host.setAttribute('key', key);
-        layer.append(host);
-        part.widgets.mount(host);
+    part.widgets.register(counter);
+    for (const fence of part.widgets.fences()) {
+        const host = layer.appendChild(document.createElement('bonsai-widget'));
+        part.widgets.mount(host, fence);
     }
 });
 ```
 
-- **In your own view**, `view.widgets.mount(host)` does the same for any host with a fence's `kind` and `key`: an outline, a toolbar, a side panel. The mount follows the fence through edits and is disposed with the part or the view; it throws when the view doesn't show the kind or no fence has the key.
+- **In your own view**, render a host per fence of `view.widgets.fences()` and mount it: `view.widgets.mount(host, fence)` fills any element with the fence's widget, in an outline, a toolbar, a side panel. The host needs no attributes; a `<bonsai-widget kind>` element gets the widget's and the page's styles for hosts. The mount follows the fence through edits and is disposed with the part or the view; it throws when the fence is gone or of another document (`fence-unknown`), the host holds a widget already (`host-mounted`) or the kind isn't registered on the view (`widget-kind-unknown`). Keep a host per fence object while rendering again. [widget-panel.ts](../examples/widget-panel/widget-panel.md) is such a view.
 
 Pages can also register custom elements and let documents use their tags in raw HTML, such as `<bonsai-chart src="sales.csv"></bonsai-chart>`: the code comes from the page, the data from the document. An HTML block ends at a blank line, so keep the tag's content free of blank lines. Give such an element an `id` to keep it, and its state, when content before it changes, and render into a shadow root: the preview patches the light DOM, so children the element adds there are removed on the next render. The example's sanitizing keeps custom elements and their attributes but removes handlers.
 
@@ -848,7 +1210,7 @@ Pages can also register custom elements and let documents use their tags in raw 
 
 ## Custom views
 
-A view shows a document in an element: the editor, the preview, or one of your own, such as an outline or a presenter view. `createViewHost` from `@bonsai/view` builds what every view has, the editor and the preview included: `element`, the `document` scoped like the view, `use`, `scope`, `on('destroy')`, `destroy()`, an owner behind every registration and errors reported with it. You add what your view shows:
+A view shows a document in an element: the editor, the preview, or one of your own, such as an outline or a presenter view. `createViewHost` from `@bonsai/view` returns `{ view, add, publish }` and builds what every view has, the editor and the preview included: `name`, `element`, the `document` scoped like the view, `commands`, `widgets`, `items`, `use`, `scope`, `on('destroy')`, `destroy()`, an owner behind every registration and errors reported with it. You add what your view shows:
 
 ```ts
 import type { BonsaiDocument, View } from '@bonsai/core';
@@ -874,10 +1236,13 @@ export function createWordCount(element: HTMLElement, document: BonsaiDocument):
 - **`members(owner)`** returns the view's own members, a new object per call: the host calls it for the view and for each of its scopes. Besides what `View` requires (`reveal`, `visibleRange`, `scrollAnchors`), add your own; getters stay getters.
 - **`owner`** is a `ViewOwner`: a member registering something returns `owner.add(dispose)`, so it goes with the scope, the part or the view that registered it; a member calling code of an owner later wraps it in `owner.guard(handler, fallback)`, so a throw is reported as that owner's `error` and the view carries on.
 - **Events**: `members(owner).on(event, handler)` handles the view's own events, the host handles `'destroy'`.
-- **`parts`** run in order once the view exists, then the view attaches to `document.views`.
-- **`host.add(cleanup)`** collects the view's own teardown (listeners, timers, DOM it added), run at `destroy()` after the parts and scopes are disposed; the view then detaches from the document.
+- **`parts`** run in order once the view exists.
+- **`host.publish(type, detail, owner?)`** publishes a domain event of the view to the observers of its document (see [3.11](#311-domain-events)); its `source` is the view's name. Publish what happened in the view at application level, an entry chosen or a slide shown, never rendering or DOM detail: `host.publish('outline.chosen', { offset })`. Name the type dotted lowercase with the area first, and keep plain data in `detail`.
+- **`host.add(cleanup)`** collects the view's own teardown (listeners, timers, DOM it added), run at `destroy()` after the parts and scopes are disposed. Following the document is such a cleanup: `host.add(document.on('change', render))`.
 - **No layout to report**: `visibleRange()` returns the whole text and `scrollAnchors()` returns `[]`; scroll sync then has nothing to follow.
-- **Widgets**: `widgets: ['chart']` or `'*'` sets the kinds the view shows by default, `widgetsChanged()` is called when the shown kinds change; the view mounts a `<bonsai-widget kind key>` host per fence with `view.widgets.mount(host)` (see [Widgets](#widgets)).
+- **Widgets**: `widgetsChanged()` is called when a kind was registered on the view or removed; the view renders a `<bonsai-widget kind>` host per fence of `view.widgets.fences()` and mounts it with `view.widgets.mount(host, fence)` (see [Widgets](#widgets)).
+- **`name`** is the view's name, `'view'` by default: the `source` of its domain events, its key in `root.views`, its target in `root.manifest()` and `root.run`, and what an extension's `views` names.
+- **`title`** is what the view is called in messages about its commands (`'the outline'`), `'the view'` by default.
 - **Slots**: `slots: { start, end }` offers elements of the view to fence-free items, by name in this order (see [View items](#view-items)).
 
 ### View items
@@ -889,21 +1254,248 @@ const dispose = toolbar.items.add({
     slot: 'main',
     order: 10,
     styles: 'button { font: inherit; }',
-    mount(root, { document }) {
-        const button = root.appendChild(window.document.createElement('button'));
+    mount(root) {
+        const button = root.appendChild(document.createElement('button'));
         button.textContent = 'Bold';
-        button.addEventListener('click', () => document.commands.run('format.bold'));
+        button.addEventListener('click', () => editor.commands.run('format.bold'));
         return { dispose: () => {} };
     },
 });
 ```
 
-- **`items.slots()`** lists the slots the view offers; the editor and the preview offer none. `items.add` throws for a slot the view doesn't offer.
+- **`items.slots()`** lists the slots the view offers; the editor and the preview offer none. `items.add` throws for a slot the view doesn't offer (`slot-unknown`).
 - **`mount(root, context)`** fills `root`, a fresh element in a `<bonsai-item>` host the view places in the slot: after the items of the same or a lower `order` (default 0), before those of a higher one. The item's markup is in the light DOM like a widget's, `styles` scoped to its host in the layer `bonsai.widget`. `context` holds `document`, scoped to the owner that added the item, and `id(name)`, element ids unique to the item.
-- **Actions are commands**: an item that does something runs a command, so agents and key bindings reach the same capability.
+- **Actions are commands**: an item that does something runs a command of the view or root it acts on, held by the code that adds the item (`editor` above), so agents and key bindings reach the same capability. The item context has no commands.
 - **Lifetime**: the `Dispose` of `add` removes the item; so does disposing the scope or part that added it, and destroying the view. An agent's question added through `view.scope('agent')` goes away with the agent. A `mount` that throws is reported as `error` with the owner, and the item shows nothing.
 
-[outline.ts](../examples/outline/outline.md) is a complete view: the document's headings as links, a click reveals the heading in the other views through `document.views`. [toolbar.ts](../examples/toolbar/toolbar.md) offers a slot for items that run commands.
+[outline.ts](../examples/outline/outline.md) is a complete view: the document's headings as links, a click reveals the heading in the views it is given (`reveal: [editor, preview]`). [toolbar.ts](../examples/toolbar/toolbar.md) offers a slot for items that run commands of a target they are given: `commandButton({ label, target, command, args?, order? })`, `target` anything with `commands`, a view or a root.
+
+---
+
+## @bonsai/extension
+
+A root makes one document and the views showing it one thing on one element. It is the hub: the one place that holds every view, and what agents and extensions talk to: commands as tools, page keys, scoped styles, the extensions a page or a document declares. An embedder without extensions and agents needs none and holds its instances directly.
+
+The root creates neither the document nor the views, and lays out nothing: you do, and pass them in. That keeps it free of the editor and the preview; it takes any views, each under the name it was created with. bonsai.md is such a root, with an editor and a preview named `editor` and `preview`, and its own features as root parts (view mode, URL, session, sharing, math, diagrams, code highlighting).
+
+### 9.1 `createRoot(element, options)`
+
+```html
+<main id="bonsai"></main>
+```
+
+```ts
+import { bonsaiSyntax, createDocument } from '@bonsai/core';
+import { createEditor, format, softBreak, autoClose, autoIndent, indentOutdent, type EditorAPI } from '@bonsai/editor';
+import { createPreview, documentStyles, type PreviewAPI } from '@bonsai/preview';
+import { createRoot } from '@bonsai/extension';
+import '@bonsai/editor/editor.css';
+import '@bonsai/preview/preview.css';
+
+// The elements of the views, inside the root element: the layout is yours.
+const element = document.querySelector<HTMLElement>('#bonsai')!;
+const paper = element.appendChild(document.createElement('div'));
+paper.contentEditable = 'true';
+paper.setAttribute('role', 'textbox');
+paper.setAttribute('aria-label', 'Markdown source');
+paper.setAttribute('aria-multiline', 'true');
+const pane = element.appendChild(document.createElement('section'));
+pane.setAttribute('aria-label', 'Rendered markdown');
+
+// The document, with where its text came from.
+const doc = createDocument({ text: '# Hello', syntax: bonsaiSyntax, location: 'https://example.com/notes/hello.md' });
+
+// The views, named 'preview' and 'editor' by default.
+const preview = createPreview(pane, doc, { delay: 200, parts: [documentStyles] });
+const editor = createEditor(paper, doc, {
+    parts: [format({ bold: 'cmd b', italic: 'cmd i' }), softBreak, autoClose, autoIndent, indentOutdent({ indent: 'tab', outdent: 'shift tab' })],
+});
+
+// The root: the document and the views, then root parts. The type argument types `root.views`.
+const root = createRoot<{ editor: EditorAPI; preview: PreviewAPI }>(element, {
+    document: doc,
+    views: [editor, preview],
+    parts: [(host) => {
+        host.commands.register({
+            id: 'preview.toggle',
+            description: 'Shows or hides the preview.',
+            run: () => {
+                pane.hidden = !pane.hidden;
+                if (!pane.hidden) host.views.preview.update();
+            },
+        });
+        host.keys.bind('cmd e', 'preview.toggle');
+    }],
+});
+
+root.views.editor.selection.get(); // typed by the type argument
+root.on('destroy', () => { paper.remove(); pane.remove(); });
+```
+
+This is how bonsai.md assembles its root: a document, a preview with `documentStyles`, an editor with the built-in parts, then `createRoot` with `[editor, preview]` and the app's features as root parts.
+
+```ts
+interface RootOptions<Views extends Readonly<Record<string, View>>> {
+    document: BonsaiDocument;            // the document every view of `views` shows
+    views: Views[keyof Views][];         // the views, created on elements inside the root element, each known by its name
+    parts?: Part<BonsaiRoot<Views>>[];   // installed in order; the extensions after them
+}
+```
+
+- A view's name, given when it is created, is its key in `root.views`, its target in `manifest()` and `run`, and what an extension's manifest names under `views`. Keep the defaults `editor` and `preview`, as bonsai.md does, and extensions written for bonsai.md find them.
+- `root.views` is a record of `View`s by name; for typed access declare it: `createRoot<{ editor: EditorAPI; preview: PreviewAPI }>(…)`.
+- Two views of one name throw `view-name-duplicate`: create one with another name, `createPreview(element, doc, { name: 'second' })`.
+- `root` is no name of a view: it is the target of the root's own commands. `createRoot` throws `view-name-reserved` for it, and `root-exists` when the element holds a root already.
+- The root adds no class and no element. The base of relative URLs is `doc.location`, loading goes through `doc.resources` (see [3.9](#39-location-and-resources)): the root has no options for either.
+
+It returns a `BonsaiRoot<Views>`, also found as `element.bonsai`:
+
+| member | purpose |
+|---|---|
+| `element` | the root element; its `extensions` attribute reflects the extensions' states |
+| `document` | the document, scoped like the root |
+| `views` | the views by the names they were created with |
+| `commands` | `register`, `run`, `list`: the commands acting on the root (see [9.2](#92-commands-across-views)) |
+| `manifest()` | every command of the root and its views as tools |
+| `run(target, id, args?)` | run the command `id` of `target`, returns its result |
+| `keys` | `bind(binding, commandId, args?)`: run the root's command when the binding is pressed in the page |
+| `styles` | `register({ css })` or `register({ href })`: a stylesheet scoped to the root element with `@scope` |
+| `extensions` | `list()`, `ready` (see [9.3](#93-extensions)) |
+| `on(event, handler)` | `'extensions'`, `'destroy'` |
+| `use(part)` | install a root part, returns its `Dispose` |
+| `scope(owner)` | the root for one owner: the document and every view scoped to it, all disposed with the scope |
+| `destroy()` | fire `'destroy'`, dispose every part, scope and extension, destroy the views it was given, free the element; after it every call on the root throws `root-destroyed` (see [3.4](#34-parts-scopes-and-errors)) |
+
+A root part is a `Part<BonsaiRoot<Views>>`: it receives the root scoped to the part, with its `document` and `views` scoped the same way, so one part reaches every view and everything it registers on any of them is removed with it.
+
+`keys.bind` runs while the root holds focus, or no root holds it and this one was used last; unmodified keys only outside editable elements. Several roots share a page.
+
+`styles.register` adds a stylesheet scoped to the root element, in the cascade layer `bonsai.document`, after the ones before it. An `href` is fetched through the document's resources and its `url()`s resolve against it; a relative `href` resolves against the page, in an extension against the extension's `src`; a failed fetch is reported as the owner's `error`. Styles are the root's: a view has none of its own.
+
+`destroy()` destroys the views. Their elements are yours: remove them on `'destroy'`, as above. The document lives on: `root.document` still reads and edits, listeners added through it are undone at once, and a new root with new views can be built on it and the element.
+
+What happens in the root is observable on its document (see [3.11](#311-domain-events)): `root.created` and `root.destroyed`, its commands with source `'root'`, its extensions as `extension.loading`, `extension.active`, `extension.failed` and `extension.removed`, and every event of its views under their names.
+
+### 9.2 Commands across views
+
+A command is registered on what it acts on (see [3.3](#33-commands)). The root gathers them:
+
+```ts
+root.manifest();
+// [{ target: 'root', id: 'preview.toggle', description },
+//  { target: 'editor', id: 'undo', description }, { target: 'editor', id: 'redo', description }, …]
+
+root.run('editor', 'format.bold');
+root.run('root', 'preview.toggle');
+root.commands.run('preview.toggle'); // a command of the root itself
+```
+
+- `target` is `'root'` or the name of a view. `run` throws `target-unknown` for an unknown target, naming the targets, and `command-unknown` for an unknown id, naming the target's commands.
+- A command acting on the root is registered with `root.commands.register` and bound with `root.keys.bind`; one acting on the editor with `root.views.editor.commands.register` and `root.views.editor.keys.bind`.
+- The root has no commands of its own. A view mode is the assembler's: bonsai.md registers `view.mode` and `view.cycle` on its root.
+- An agent in a page finds the root on its element and has the whole system as tools: in bonsai.md, `document.querySelector('bonsai-root').bonsai.manifest()`.
+
+### 9.3 Extensions
+
+An extension is a module or a stylesheet declared with `<bonsai-extension>`, in the page as a child of the root element or in the document: in its raw HTML, or as a `src` under `bonsai: extensions:` in its front matter. The root loads each under an owner of its own, `extension:<src>` or `extension:inline`, and removes everything it registered when its declaration goes or changes.
+
+```html
+<bonsai-extension src="https://example.com/deck.js" theme="dark"></bonsai-extension>
+```
+
+A module's default export is a **manifest**: a plain object that declares what the extension contributes. Every key is optional.
+
+```ts
+import type { EditorAPI } from '@bonsai/editor';
+import type { ExtensionManifest } from '@bonsai/extension';
+import type { PreviewAPI } from '@bonsai/preview';
+
+const manifest: ExtensionManifest<{ editor: EditorAPI; preview: PreviewAPI }> = {
+    name: 'Deck',
+    syntax: [references],
+    styles: [{ href: 'deck.css' }, { css: '.bonsai-preview hr { break-after: page; }' }],
+    widgets: [counter],
+    commands: [{
+        id: 'deck.print',
+        description: 'Prints the deck.',
+        run: () => window.print(),
+    }],
+    views: {
+        editor: (editor) => {
+            editor.commands.register({
+                id: 'deck.insertSlide',
+                description: 'Inserts a slide break at the caret.',
+                run: () => {
+                    const { from, to } = editor.selection.get();
+                    editor.document.edit({ from, to, insert: '\n\n---\n\n' });
+                },
+            });
+            editor.keys.bind('cmd shift enter', 'deck.insertSlide');
+        },
+        preview: (preview) => {
+            preview.transform((content) => {
+                for (const rule of content.querySelectorAll('hr')) rule.classList.add('slide-break');
+            });
+        },
+    },
+    activate(root, attributes) {
+        root.styles.register({ css: `.bonsai-preview { color-scheme: ${attributes.theme ?? 'light'}; }` });
+        root.keys.bind('cmd shift p', 'deck.print');
+    },
+};
+export default manifest;
+```
+
+| key | type | what the root does with it |
+|---|---|---|
+| `name` | `string` | what the extension is called, for people and lists |
+| `syntax` | `Syntax[]` | registered on the document, in order; the only key that applies to a document without a root (see [9.4](#94-extensions-without-a-root)) |
+| `styles` | `ScopedStyle[]`: `{ css }` or `{ href }` | stylesheets scoped to the root element; a relative `href` resolves against the extension's `src` |
+| `widgets` | `Widget[]` | registered on every view of the root |
+| `commands` | `Command[]` | registered on the root, target `'root'`. A view's command is registered by the view's part |
+| `views` | `{ <view name>: Part }` | each part installed on the root's view of that name, with the view scoped to the extension; a root without a view of that name leaves the part out |
+| `activate` | `(root, attributes) => void \| Promise<void>` | called last, with the root scoped to the extension and the declaration's attributes other than `src`, as strings: for what cannot be declared |
+
+**Bonsai calls the extension before the extension calls bonsai.** The root reads the manifest, registers what it declares in the order of the table, and only then calls `activate`. What an extension contributes can be read and interpreted before any of its functions runs, and `activate` counts on everything declared being in place.
+
+- **Parts per view are part of the contract.** One extension ships parts for several views, and works in a root that has only some of them. In bonsai.md the names are `editor` and `preview`.
+- **Everything is the extension's.** What the manifest declares and what `activate` and the view parts register goes through the extension's scope, and is removed with the declaration.
+- **A wrong manifest fails the extension** with `manifest-invalid`, naming the fix: a default export that is a function (export an object and move the function to `activate`), no object as default export, a key the manifest doesn't know, a list that is no array, `views` that is no object of functions. A named export `syntax` is not read.
+- **Inline**: without `src`, one `<script type="module">` child is the module. In the page, a declaration's children go in one `<template>`: the browser runs and applies anything outside it.
+- **Styles**: the declaration's `<style>` and `<link rel="stylesheet" href>` children, and a `src` holding CSS, apply scoped to the root element, before what the manifest declares.
+- **Served as text**: a `src` the browser refuses to import, such as a gist served as `text/plain`, is fetched as text. Text with a default export is imported as code, without relative imports; other text is a stylesheet if it has a rule, else the extension fails with `extension-not-loadable`.
+- **State**: `root.extensions.list()` returns an `ExtensionStatus` per declaration: `owner`, `from` (`'page'` or `'document'`), `src`, `state` and `error`, a `BonsaiError`. `loading` until it is fetched and started; `active` once what its manifest declares is registered and `activate` ran up to its first `await`, or its stylesheet applies; `failed` when it contributed nothing. An `active` extension whose `activate` rejects later keeps what it registered and carries the `error`. Nothing runs an extension again: remove its declaration and add it again.
+- **`root.extensions.ready`** is true while no extension is `loading`; it changes with `root.on('extensions', handler)`, and the root element's `extensions` attribute reflects it (`loading`, `failed`, `active`; absent without extensions).
+- **Errors** are reported as the document's `error` with the extension's owner: `extension-failed` (it contributed nothing), `extension-failed-late` (it rejected after it started), `extension-slow` (still loading after 10 s, reported once, and it goes on). Their `fixes` include those of the cause.
+- **Problems in a declaration** are reported once each as the document's `error` with owner `user`: `declaration-child-ignored` for a child that is none of `<script type="module">`, `<style>`, `<link rel="stylesheet" href>`, or in the page sits outside a `<template>`; `front-matter-invalid` for a `bonsai:` value of the wrong type or an unknown key under it.
+- **When declarations are read**: at creation, when the page's declarations change, 1 s after the last edit of the document, and at once after `doc.load`.
+- **Removed while loading**: a fetch is aborted. An `import()` can't be: the module still arrives, its result is dropped, and nothing of it is read or called.
+- **Where it loads from**: a document's declarations resolve against `doc.location`, the page's against the page; modules and stylesheets come through `doc.resources`. An embedder restricts what loads there (see [3.9](#39-location-and-resources) and [security.md](security.md)).
+
+### 9.4 Extensions without a root
+
+A document that is in no root gets the syntax its extensions declare with `applyExtensions`:
+
+```ts
+import { createDocument } from '@bonsai/core';
+import { applyExtensions } from '@bonsai/extension';
+
+const doc = createDocument({ text, location: 'https://example.com/docs/page.md' });
+const extensions = applyExtensions(doc);
+const use = (): void => {
+    if (extensions.ready) render(doc.ast); // parsed with the declared syntax
+};
+extensions.on('extensions', use);
+use(); // ready at once for a document declaring none
+
+extensions.dispose(); // removes the syntax, stops what still loads
+```
+
+- It loads each module the document declares and registers the `syntax` of its manifest. Nothing else of the manifest applies, no code of the extension is called and no styles are fetched: they are the root's.
+- It takes no options: a relative `src` resolves against `doc.location` (the page without one), and modules come through `doc.resources`.
+- Creating a document loads nothing; this is the explicit step. It reads the declarations once and doesn't follow later edits.
+- It returns `{ list(), ready, on('extensions', handler), dispose() }`, with the same `ExtensionStatus` entries as `root.extensions`.
+- It needs a DOM to read the declarations written as HTML. A document in a root needs none of it: the root applies its extensions and follows the declarations.
 
 ---
 
@@ -915,22 +1507,35 @@ const dispose = toolbar.items.add({
 - **Markdown inside HTML blocks needs blank lines around it**, for example inside `<details>`.
 - **Entities are left as written.** The renderers emit `&amp;` and similar unchanged, and the browser decodes them.
 - **Font metrics.** The editor measures the theme fonts and sets `--mono-ch-px`, `--space-px` and `--serif-ch-px` on its element for list hanging indents. Set the `--bonsai-font-*` properties before calling `createEditor`.
-- **The document is the only source.** Views hold no text and no syntax of their own: change the text with `doc.edit`, the syntax with `doc.syntax.register`, and every attached view follows.
-- **Command ids are unique per document, or per view.** `commands.register` throws for a taken id unless every registration of it names a different `view`; the built-in editor parts register per view, so two editors on one document both install them, and a command runs in the editor focused last.
+- **The document is the only source.** Views hold no text and no syntax of their own: change the text with `doc.edit`, the syntax with `doc.syntax.register`, and every view follows.
+- **Commands live on their target, not on the document.** An id is unique per view or root, and `commands.register` throws for a taken one. The built-in editor parts register on their editor, so two editors on one document both install them, and a command runs in the editor it is called on.
+- **A widget shows only where it is registered.** `preview.widgets.register(widget)` shows it in that preview alone; an extension's manifest declares `widgets` for every view of its root.
+- **Creating a document loads nothing.** The extensions a document declares load in a root, or with `applyExtensions` for a document without one.
+- **A root creates nothing.** It takes the document and the views you created and laid out; it has no editor, no preview and no view mode of its own.
+- **An extension exports an object, not a function.** Its default export is a manifest; code that must run goes in `activate`.
+- **A document's styles need a part.** Without `documentStyles` on the preview, a document's `<style>` styles the whole page.
+- **`fetchText` resolves to `{ text, url }`**, not a string.
 - **View parts need their syntax.** `api.nodes.attributes` and `api.renderHooks` throw for keys the document's syntax can't produce, so add the syntax first.
 - **A hidden preview doesn't render.** While its element is in the page but not visible, text changes don't render it; call `update()` when you show it.
 - **The preview inserts raw HTML as written.** Event handlers, frames, forms, `<style>` and `javascript:` links from a document reach the page; install a sanitizing transform for untrusted documents (see [5.5](#55-raw-html-and-sanitizing)).
-- **`destroy()` doesn't remove content.** It fires `'destroy'`, disposes the installed parts, the view's scopes and everything registered through the view and its `document`, detaches the view from the document, removes listeners and the root class. Registrations made on the document directly stay. Clearing the element is up to you.
+- **`destroy()` doesn't remove content.** It fires `'destroy'`, disposes the installed parts, the view's scopes and everything registered through the view and its `document`, stops following the document, removes listeners and the root class. Registrations made on the document directly stay. Clearing the element is up to you.
+- **A destroyed view or root throws, a disposed scope doesn't.** Calls on a destroyed view or root throw `view-destroyed` / `root-destroyed`, not recoverable; a scope that was disposed while its host lives stays silent and undoes at once what is registered through it. The document outlives both.
+- **A load can be refused without changing the text.** `refuse` checks are asked for a load that changes only the location, with `kind: 'load'` and no `changes`.
+- **`fetchText` has no time limit unless you pass `timeoutMs`.** Resources of your own implement it themselves.
+- **Observers hear everything by default**, selection changes and resource URLs included; restrict it with `createDocument({ events })`. An observer that throws is logged, not reported as `error`.
+- **A `refuse` check that throws refuses the edit**, and is reported as its owner's `error`.
 - **A part returns nothing.** Its registrations through the host it receives are removed with it; anything else goes through `host.add`. A part returning a function throws.
 - **Errors in your hooks don't break bonsai.** Handlers, hooks, transforms, rules and widgets that throw are reported with `doc.on('error')` (the console when nobody listens), and bonsai carries on. `commands.run` throws to its caller.
+- **Errors are data.** Branch on `error.code`, act on `error.fixes`; the message's wording is not a contract.
 
 ## Further reading
 - [architecture.md](architecture.md): the concepts, wiring, information flow and lifecycle, from the top down
-- [api.md](api.md): overview of the core, view, editor and preview API
+- [api.md](api.md): overview of the core, view, extension, editor and preview API
 - [markdown.md](markdown.md): syntax and AST details
 - [url-api.md](url-api.md): bonsai.md's URL hash, query parameters and session
 - [security.md](security.md): how the views render user content, the sanitizing part, how bonsai.md loads documents and extensions
 - [proofread.ts](../examples/proofread.md): an agent-style part built only on the public API
+- [compose.ts](../examples/compose/compose.md): a document composed live of excerpts of other documents, headless
 - references: `@user`, `#123` and commit hashes as [syntax](../examples/references/syntax.md), [editor](../examples/references/editor.md) and [preview](../examples/references/preview.md) parts
 - [sanitize.ts](../examples/security/sanitize.md): a preview transform cleaning untrusted documents
 - [/llms.txt](/llms.txt): every doc and skill bonsai.md serves
