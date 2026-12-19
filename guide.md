@@ -12,7 +12,7 @@ Clicking the logo on an empty page opens this guide. When you're done reading, p
 
 Your document is stored only in this browser. There is no server copy and no sync between devices. To move a document to another device or person, share a link (see [Sharing](#sharing)).
 
-Each tab has **its own document**. Reloading a tab keeps its document, and a duplicated tab starts with a copy. Opening Bonsai in a new tab brings back the document of the tab you closed most recently, then the one before it, until none is left and the page starts empty. A document cleared to an empty page is not kept once its tab is closed. The same document open in two tabs is two copies: edits in one don't show up in the other.
+Each tab has **its own document**. Reloading a tab keeps its document, and a duplicated tab starts with a copy. The back button returns to the documents you had in that tab before opening a link. Opening Bonsai in a new tab brings back a document of the tab you closed most recently, then the next, until none is left and the page starts empty. A document cleared to an empty page is not kept once its tab is closed. The same document open in two tabs is two copies: edits in one don't show up in the other.
 
 The mouse pointer hides after two seconds without movement and comes back when you move the mouse.
 
@@ -72,7 +72,7 @@ The **whole document is inside the link**, compressed. Nothing is uploaded. This
 
 A shared link opens in preview. Press ⇧⌘P to edit.
 
-> **Opening any document link replaces the document in your browser.** Share or copy your current text first if you want to keep it.
+> **Opening a document link replaces the document in that tab.** Your previous document is still there: press the browser's back button to return to it, edits included.
 
 ## Opening markdown from the web
 
@@ -96,11 +96,13 @@ The file name is always required. Without `@<revision>` you get the file's lates
 Things to know:
 
 - The file opens in preview and replaces your current document.
+- Once the file is open, the address reads `https://bonsai.md/?src=` and the file's address. Copy it to share the file. A link of that form opens the file too.
+- Reloading the page loads the file's latest version, until you edit it. Your first edit removes `src=…` from the address, and from then on reloading keeps your edits.
 - Only `http` and `https` addresses work. The server must allow other websites to load the file. GitHub raw files and Gists do.
 - Bonsai waits at most 10 seconds and loads at most 1 MB.
-- If loading fails, Bonsai starts with an empty document.
+- If loading fails, Bonsai starts with an empty document. The address keeps the file's address, so reloading tries again. The document you had in that tab isn't lost: press the browser's back button to get it back.
 
-Links and images in the file that point to neighboring files, such as `[Setup](docs/setup.md)` or `![Logo](img/logo.png)`, work as they do on the file's own site. Clicking such a link opens that file in Bonsai and replaces your current document. The browser's back and forward buttons take you between the files you opened this way, and back to where you were in each. A link to a heading in another file, such as `[Setup](docs/setup.md#install)`, opens the file at that heading. A file you return to may load fresh from the web, so share your edits first if you want to keep them. Reloading the page keeps the file you are on. A link you share keeps track of where the file came from, so its links still work for the person who opens it.
+Links and images in the file that point to neighboring files, such as `[Setup](docs/setup.md)` or `![Logo](img/logo.png)`, work as they do on the file's own site. Clicking such a link opens that file in Bonsai and replaces your current document. The browser's back and forward buttons take you between the files you opened this way, and back to where you were in each. A link to a heading in another file, such as `[Setup](docs/setup.md#install)`, opens the file at that heading. A file you return to shows your edits to it. Reloading the page keeps the file you are on, with your edits. A link you share keeps track of where the file came from, so its links still work for the person who opens it.
 
 ## Opening markdown files on your Mac
 
