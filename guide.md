@@ -232,7 +232,7 @@ def greet(name):
 ```
 ````
 
-Bonsai knows the languages GitHub colors, by the same names: `js`, `ts`, `python`, `rust`, `go`, `java`, `c`, `cpp`, `lisp`, `sql`, `json`, `yaml`, `html`, `css`, `bash`, `diff` and over a hundred more. Capital letters don't matter. The colors appear a moment after you first use a language, while Bonsai loads it. Code in a language Bonsai doesn't know stays plain.
+Bonsai knows the languages GitHub colors, by the same names: `js`, `ts`, `python`, `rust`, `go`, `java`, `c`, `cpp`, `lisp`, `sql`, `json`, `yaml`, `html`, `css`, `bash`, `diff` and over a hundred more, also `concept` for flatmap-ai's Concept language. Capital letters don't matter. The colors appear a moment after you first use a language, while Bonsai loads it. Code in a language Bonsai doesn't know stays plain.
 
 ### Footnotes and abbreviations
 
