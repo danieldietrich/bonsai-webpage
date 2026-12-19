@@ -12,7 +12,7 @@ Clicking the logo on an empty page opens this guide. When you're done reading, p
 
 Your document is stored only in this browser. There is no server copy and no sync between devices. To move a document to another device or person, share a link (see [Sharing](#sharing)).
 
-Bonsai keeps **one document per browser**. Two open tabs save to the same place, and the last change wins, so keep one tab open.
+Each tab has **its own document**. Reloading a tab keeps its document, and a duplicated tab starts with a copy. Opening Bonsai in a new tab brings back the document of the tab you closed most recently, then the one before it, until none is left and the page starts empty. A document cleared to an empty page is not kept once its tab is closed. The same document open in two tabs is two copies: edits in one don't show up in the other.
 
 The mouse pointer hides after two seconds without movement and comes back when you move the mouse.
 
