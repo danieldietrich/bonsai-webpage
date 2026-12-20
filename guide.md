@@ -16,6 +16,8 @@ Each tab has **its own document**. Reloading a tab keeps its document, and a dup
 
 The mouse pointer hides after two seconds without movement and comes back when you move the mouse.
 
+Your browser's spell check marks misspelled words as you type. It leaves out code, math, and front matter, whose words aren't prose.
+
 ## Keyboard shortcuts
 
 On Windows and Linux, use Ctrl wherever this guide says ⌘.
