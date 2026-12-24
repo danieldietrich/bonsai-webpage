@@ -211,7 +211,7 @@ A document refers to things outside its text: the modules of its extensions, sty
 - **`location`** is the URL the text was loaded from. Relative links, stylesheets and extensions resolve against it; text written here has none, and they resolve against the page. `load({ text, location })` replaces both in one step, so they can't get out of step.
 - **`resources`** is how the document gets what it refers to: `fetchText(url)`, `importModule(url)`, `importCode(code)`. `fetchText` takes a time limit, `timeoutMs`: the resources own the timer and fail with the structured error `fetch-timeout`, so a headless agent gets the same timeout as a page. The default, `platformResources`, is the platform's `fetch` and `import()`. Everything following the document uses the same one: the root's extension loader, the preview's stylesheets, a headless `applyExtensions(document)`. A host or a test replaces it in one place, `createDocument({ resources })`, to cache, restrict or fake.
 
-Shorthand URLs (`gist:…`) are core's: `resolveUrl(url, base)` expands one and resolves a relative URL, wherever bonsai loads a URL.
+Shorthand URLs (`gist:…`, `jsdelivr:…`) are core's: `resolveUrl(url, base)` expands one and resolves a relative URL, wherever bonsai loads a URL.
 
 ## Layers
 

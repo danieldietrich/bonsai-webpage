@@ -59,7 +59,7 @@ The document knows no view: commands and widgets are registered on the views and
 | AST | `MarkdownDocument`, block and inline types, `LinePosition`, `isVerbatimLeaf`; front matter's YAML as nodes with ranges: `YamlNode` (`YamlScalar`, `YamlSequence`, `YamlMapping`), `YamlEntry`, `YamlProblem`, `yamlValue(node)` for the plain value |
 | text changes | `diffText`, `mapOffset` (with `bias` and `deleted`); types `MapOptions`, `TrackedRange`, `TrackOptions` |
 | resources | `platformResources` (the platform's `fetch` and `import()`), types `Resources` (`fetchText`, `importModule`, `importCode`), `FetchedText` (`{ text, url }`), `FetchTextOptions` (`signal`, `timeoutMs`, `maxBytes`): `fetchText` rejects with `fetch-timeout` when headers and body took longer than `timeoutMs`; a `Resources` of your own implements it |
-| URLs | `resolveUrl(url, base?)`: a shorthand expanded, a relative URL resolved, as a `URL`; `expandShorthand(url)` (`gist:…`, see [url-api.md](url-api.md#shorthand-urls)) |
+| URLs | `resolveUrl(url, base?)`: a shorthand expanded, a relative URL resolved, as a `URL`; `expandShorthand(url)` (`gist:…`, `jsdelivr:…`, see [url-api.md](url-api.md#shorthand-urls)) |
 | errors | `isBonsaiError(value)`, `bonsaiError(init)`, types `BonsaiError`, `BonsaiErrorInit` |
 | types | `View`, `Part`, `Scope`, `Dispose`, `Command`, `Commands`, `Widget`, `WidgetContext`, `WidgetFence`, `ViewWidgets`, `SharedState`, `ViewItem`, `ViewItemContext`, `ViewItems`, `DocumentSyntax`, `DocumentOptions`, `LoadedContent`, `TextChange`, `TextRange`, `ChangeEvent`, `ChangeKind`, `PendingEdit`, `EditOptions`, `DomainEvent`, `EventFilter` |
 

@@ -93,7 +93,19 @@ https://bonsai.md/?#gist:<user>/<gist-id>/<file-name>
 https://bonsai.md/?#gist:<user>/<gist-id>@<revision>/<file-name>
 ```
 
-The file name is always required. Without `@<revision>` you get the file's latest version; with it, the file in that revision, named by its full 40-character hash. The same forms work in an extension's `src` and in a style sheet's `href`.
+The file name is always required. Without `@<revision>` you get the file's latest version; with it, the file in that revision, named by its full 40-character hash.
+
+Files in public GitHub repositories and npm packages have a short form too. They come from the [jsDelivr](https://www.jsdelivr.com) network:
+
+```text
+https://bonsai.md/?#jsdelivr:gh/<user>/<repository>/<path>
+https://bonsai.md/?#jsdelivr:gh/<user>/<repository>@<version>/<path>
+https://bonsai.md/?#jsdelivr:<package>@<version>/<path>
+```
+
+`<version>` is a version, tag, branch or commit. Without it you get the latest version, which can be up to a week old in your browser. Add a heading to open the file there, as in `#jsdelivr:gh/octo/docs/README.md#install`.
+
+The short forms also work in an extension's `src` and in a style sheet's `href`.
 
 Things to know:
 
@@ -276,6 +288,7 @@ A document can change Bonsai while it is open, for example to turn the preview i
 ```markdown
 <bonsai-extension src="https://example.com/slides.js"></bonsai-extension>
 <bonsai-extension src="gist:<user>/<gist-id>/slides.js"></bonsai-extension>
+<bonsai-extension src="jsdelivr:<package>@<version>"></bonsai-extension>
 ```
 
 Or list them in the document's front matter:
@@ -286,8 +299,11 @@ bonsai:
   extensions:
   - https://example.com/slides.js
   - gist:<user>/<gist-id>/slides.js
+  - jsdelivr:<package>@<version>
 ---
 ```
+
+With `jsdelivr:`, an npm package made for Bonsai usually needs no file name: Bonsai loads the file the package names as its default. If that doesn't work, add the file, as in `jsdelivr:<package>@<version>/dist/index.js`.
 
 Bonsai loads the extension's module and its `<style>` and `<link rel="stylesheet">` children. It doesn't show the declaration in the preview. When you remove the declaration, everything the extension added goes away. When you change it, Bonsai loads it again once you pause typing. The styles apply only to Bonsai's editor and preview, not to the rest of the page. Keep blank lines out of a declaration: a blank line ends the HTML in markdown. An extension listed in the front matter loads like a `<bonsai-extension>` with only `src`; use the element to give it attributes or inline styles. A `src` may also point to a CSS file, such as a gist holding only CSS: Bonsai loads it as the extension's style sheet. An extension can be styles alone, a `<bonsai-extension>` with only a `<style>` inside: when CSS can do what you want, such as highlighting the paragraph under the mouse, prefer it to a script.
 

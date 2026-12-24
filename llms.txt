@@ -14,7 +14,7 @@ Code running in the bonsai.md page (extensions, injected scripts) imports `@bons
 - [Embedding Bonsai](/docs/embedding-bonsai.md): Full reference for embedding the packages in a page: setup, theme, CSS contract, document, resources, errors, domain events, read-only and composed documents, editor, preview, parts, syntax, widgets, custom views, the root and extensions.
 - [Markdown dialect and AST](/docs/markdown.md): Bonsai's markdown dialect: CommonMark and GFM with math, footnotes and abbreviations, front matter parsed as YAML, its deviations, and the AST.
 - [Security](/docs/security.md): How bonsai's views render user content and attributes, the sanitizing part for untrusted documents, what the event stream of a document exposes, and how bonsai.md loads documents, extensions and stylesheets.
-- [URL API and session state](/docs/url-api.md): bonsai.md's URL hash formats, shorthand URLs (gist:), query parameters, session state and history entries: the contract shared links and extensions depend on.
+- [URL API and session state](/docs/url-api.md): bonsai.md's URL hash formats, shorthand URLs (gist:, jsdelivr:), query parameters, session state and history entries: the contract shared links and extensions depend on.
 - [License](/docs/license.md): Who owns bonsai, bonsai.md, its packages, docs, skills and examples, and the terms for using them.
 
 ## Skills

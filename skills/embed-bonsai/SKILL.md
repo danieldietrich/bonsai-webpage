@@ -14,7 +14,7 @@ const preview = createPreview(previewElement, doc, { parts: [mentionsPreview], d
 - view parts → the factory's `parts` or `view.use`
 - editor only → import nothing from `@bonsai/preview`
 - headless (worker, server, CLI) → document only: `text`, `ast`, `edit`, `history`, no commands: they are a view's or a root's; HTML → `renderPreviewHTML(document.ast)`
-- load content headless → `const { text, url } = await platformResources.fetchText(resolveUrl(source).href, { timeoutMs: 10_000 })`, `createDocument({ text, location: url })`; `resolveUrl(url, base?)` expands `gist:` shorthands and resolves relative URLs; `fetchText` resolves to `{ text, url }`, not a string
+- load content headless → `const { text, url } = await platformResources.fetchText(resolveUrl(source).href, { timeoutMs: 10_000 })`, `createDocument({ text, location: url })`; `resolveUrl(url, base?)` expands `gist:` and `jsdelivr:` shorthands and resolves relative URLs; `fetchText` resolves to `{ text, url }`, not a string
 - `document.location` → the URL the text was loaded from, base of its relative links, stylesheets and extensions; other content later → `document.load({ text, location })`: one change of kind `'load'`, the undo history starts again
 - time limit on a fetch → `fetchText(url, { timeoutMs })`, none without it: rejects with `code: 'fetch-timeout'` (recoverable) when headers and body took longer; resources of your own implement `timeoutMs` themselves, or pass the options on to `platformResources.fetchText`
 - restrict, cache or fake loading → `createDocument({ resources: { fetchText, importModule, importCode } })`, default `platformResources`; everything following the document (extensions, stylesheets) loads through `document.resources`

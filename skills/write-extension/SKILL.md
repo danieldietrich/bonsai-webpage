@@ -5,7 +5,7 @@ description: Write a bonsai extension: a module exporting a manifest, a styleshe
 
 ## Declare
 - in a document → `<bonsai-extension src="https://…/extension.js"></bonsai-extension>`, or inline: `<bonsai-extension>` with one `<script type="module">`, `<style>`, `<link rel="stylesheet" href>` children
-- in a document's front matter → only `src`, same resolving and `gist:`; attributes, inline code, inline styles → `<bonsai-extension>`; YAML subset: https://bonsai.md/docs/markdown.md
+- in a document's front matter → only `src`, same resolving and shorthands (`gist:`, `jsdelivr:`); attributes, inline code, inline styles → `<bonsai-extension>`; YAML subset: https://bonsai.md/docs/markdown.md
   ```yaml
   ---
   bonsai:
@@ -19,6 +19,7 @@ description: Write a bonsai extension: a module exporting a manifest, a styleshe
 - no blank line inside a declaration: markdown ends the HTML there; longer code → `src`
 - relative `src` and `<link href>` → resolve against the document's location (`document.location`, the URL it was loaded from), without one and in the page against the page's
 - gist → `src="gist:[<user>/]<id>[@<revision>]/<file>"`, the file required, pinned with the full 40-character revision hash; also in `href`: https://bonsai.md/docs/url-api.md#shorthand-urls
+- npm package → `src="jsdelivr:[@<scope>/]<package>[@<version>]"`, its default file (`jsdelivr` in `package.json`, else `main` or `exports`): one self-contained ES module, `@bonsai/*` left as imports, CSS inline as `{ css }`, no relative imports or `href`; several files → with `/<path>`; `/+esm` → never with `@bonsai/*` imports; GitHub repository → `jsdelivr:gh/<user>/<repo>[@<version>]/<path>`; name a version, the latest is cached for days
 - imports inside an inline script → absolute URLs: it runs from a blob URL
 - attributes other than `src` → `attributes` of `activate`, strings
 - a child that is none of the three, a child outside the `<template>` in the page, a wrong or unknown key under `bonsai:` → left out, reported once as `document.on('error')` with owner `user`: `declaration-child-ignored`, `front-matter-invalid`
