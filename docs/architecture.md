@@ -191,6 +191,7 @@ A module's default export is a **manifest**: a plain object saying what the exte
 export default {
     name: 'Deck',
     syntax: [slideNotes],                          // registered on the document
+    grammars: [deckLanguage],                      // code in fences, for the root's highlighter
     styles: [{ href: 'deck.css' }],                // scoped to the root element
     widgets: [poll],                               // registered on every view of the root
     commands: [printDeck],                         // commands of the root
@@ -199,7 +200,7 @@ export default {
 };
 ```
 
-**Bonsai calls the extension before the extension calls bonsai.** The root reads the manifest and registers what it declares, in the order above: syntax, styles, widgets, commands, then each view's part on the root's view of that name. Only then does it call `activate`, with the root scoped to the extension and the attributes of its declaration. What is declared can be read and interpreted before any function of the extension runs, and `activate` can count on all of it being in place.
+**Bonsai calls the extension before the extension calls bonsai.** The root reads the manifest and registers what it declares, in the order above: syntax, grammars, styles, widgets, commands, then each view's part on the root's view of that name. Only then does it call `activate`, with the root scoped to the extension and the attributes of its declaration. What is declared can be read and interpreted before any function of the extension runs, and `activate` can count on all of it being in place.
 
 - **`views` is part of the contract.** An extension ships parts for several views, and a root without a view of a name leaves that part out: one extension works in hosts with different views.
 - **`syntax` is the document's.** It changes what the text means, so it belongs to the document wherever it is shown; everything else changes one running system. A document that is in no root gets the syntax with `applyExtensions(document)` from `@bonsai/extension`: it loads the modules the document declares at that moment and registers the syntax their manifests declare. Nothing else of a manifest applies and no code of the extension is called. Creating a document loads nothing.

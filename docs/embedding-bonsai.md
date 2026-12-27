@@ -73,12 +73,14 @@ Colors and fonts come from custom properties. The packages define no fallback va
 }
 ```
 
+A host that highlights code also defines a color per token, `--bonsai-color-code-keyword`, `-string`, `-number`, `-title`, `-type` and `-comment`, as bonsai.md does (see [9.5](#95-grammars-for-fenced-code)).
+
 The packages don't style page layout (width, padding, scrolling); that is up to your page.
 
 ### CSS contract
 
 Page styles, themes and extensions may rely on these, and they change only with a breaking release:
-- the `--bonsai-color-*` and `--bonsai-font-*` properties above, set on any ancestor of a view;
+- the `--bonsai-color-*` and `--bonsai-font-*` properties above, `--bonsai-color-code-*` among them, set on any ancestor of a view;
 - `.bonsai-editor` and `.bonsai-preview`, the classes `createEditor` and `createPreview` add to your element;
 - `bonsai-widget[kind]`, the host of a widget in any view, and the widget's elements in its light DOM;
 - the cascade layers `bonsai.view`, `bonsai.widget` and `bonsai.document`, in this order;
@@ -596,6 +598,7 @@ The types bonsai publishes:
 | `widget.disposed` | the view | | `{ kind }` |
 | `widget.shared` | the view | | `{ kind, value }`: a fence's shared state was set |
 | `item.added`, `item.removed` | the view | who added it | `{ slot }` |
+| `grammar.registered`, `grammar.removed` | `'root'` | who registered it | `{ languages }`: its fence languages |
 | `root.created` | `'root'` | | `{ views }`: the names of its views |
 | `root.destroyed` | `'root'` | | `{}` |
 | `extension.loading`, `extension.active`, `extension.failed`, `extension.removed` | `'root'`, or `'document'` for `applyExtensions` | `extension:<src>` or `extension:inline` | `{ from, src?, error? }`: `from` is `'page'` or `'document'` |
@@ -629,7 +632,7 @@ doc.scope('proofread').publish('proofread.done', { issues: 2 });
 // { type: 'proofread.done', source: 'document', owner: 'proofread', detail: { issues: 2 } }
 ```
 
-- **`type`** is dotted lowercase with an area of your own first (`proofread.done`); anything else throws `event-type-invalid`. The areas of bonsai's own events are reserved, `document`, `syntax`, `command`, `resource`, `view`, `widget`, `item`, `root` and `extension`: a type in one of them throws `event-type-reserved`.
+- **`type`** is dotted lowercase with an area of your own first (`proofread.done`); anything else throws `event-type-invalid`. The areas of bonsai's own events are reserved, `document`, `syntax`, `command`, `resource`, `view`, `widget`, `item`, `root`, `grammar` and `extension`: a type in one of them throws `event-type-reserved`.
 - **`detail`** is plain data, `{}` by default.
 - **`source`** is the host the document was reached through: the view's name through a view's document (`api.document`, `view.document`), `'root'` through the root's (`root.document`), `'document'` on a document reached directly (`createDocument()`, `doc.scope(…)`).
 - **`owner`** is the owner of the scope it was published through: the part's or extension's name, `'user'` for the unscoped document.
@@ -1360,8 +1363,9 @@ It returns a `BonsaiRoot<Views>`, also found as `element.bonsai`:
 | `run(target, id, args?)` | run the command `id` of `target`, returns its result |
 | `keys` | `bind(binding, commandId, args?)`: run the root's command when the binding is pressed in the page |
 | `styles` | `register({ css })` or `register({ href })`: a stylesheet scoped to the root element with `@scope` |
+| `grammars` | `register(grammar)`, `list()`: grammars for the root's code highlighter (see [9.5](#95-grammars-for-fenced-code)) |
 | `extensions` | `list()`, `ready` (see [9.3](#93-extensions)) |
-| `on(event, handler)` | `'extensions'`, `'destroy'` |
+| `on(event, handler)` | `'extensions'`, `'grammars'`, `'destroy'` |
 | `use(part)` | install a root part, returns its `Dispose` |
 | `scope(owner)` | the root for one owner: the document and every view scoped to it, all disposed with the scope |
 | `destroy()` | fire `'destroy'`, dispose every part, scope and extension, destroy the views it was given, free the element; after it every call on the root throws `root-destroyed` (see [3.4](#34-parts-scopes-and-errors)) |
@@ -1450,6 +1454,7 @@ export default manifest;
 |---|---|---|
 | `name` | `string` | what the extension is called, for people and lists |
 | `syntax` | `Syntax[]` | registered on the document, in order; the only key that applies to a document without a root (see [9.4](#94-extensions-without-a-root)) |
+| `grammars` | `Grammar[]` | registered on the root for its code highlighter (see [9.5](#95-grammars-for-fenced-code)) |
 | `styles` | `ScopedStyle[]`: `{ css }` or `{ href }` | stylesheets scoped to the root element; a relative `href` resolves against the extension's `src` |
 | `widgets` | `Widget[]` | registered on every view of the root |
 | `commands` | `Command[]` | registered on the root, target `'root'`. A view's command is registered by the view's part |
@@ -1498,6 +1503,54 @@ extensions.dispose(); // removes the syntax, stops what still loads
 - It needs a DOM to read the declarations written as HTML. A document in a root needs none of it: the root applies its extensions and follows the declarations.
 
 ---
+
+### 9.5 Grammars for fenced code
+
+An extension teaches a root the language of a fence by declaring its grammar: plain data, no library, no CSS and no part per view. bonsai.md highlights the fences of its languages in the editor and in the preview, before a grammar of its own for the same language.
+
+```ts
+import type { ExtensionManifest, GrammarRule } from '@bonsai/extension';
+
+const comment: GrammarRule = { token: 'comment', match: /#.*/ };
+const setting: GrammarRule = { token: 'type', match: /\w+(?=\s*=)/ };
+
+const manifest: ExtensionManifest = {
+    name: 'Recipe',
+    grammars: [{
+        languages: ['recipe'], // ```recipe, in any case
+        rules: [
+            comment,
+            { token: 'string', begin: /"/, end: /"|$/, rules: [{ match: /\\./ }] }, // an escaped quote ends nothing
+            { begin: /\{/, end: /\}/, rules: [comment, setting] },                  // settings only in braces
+            { token: 'keyword', match: /(?:bake|mix)(?!\w)/ },
+            { match: /\w+/ },                                                       // other words stay plain, `remix` whole
+            { token: 'number', match: /[½¼¾]/ },
+        ],
+    }],
+};
+export default manifest;
+```
+
+```ts
+interface Grammar {
+    languages: string[];  // the fence languages: the info string's first word, in any case
+    rules: GrammarRule[];
+}
+
+type GrammarRule =
+    | { token?: CodeToken; match: RegExp }
+    | { token?: CodeToken; begin: RegExp; end: RegExp; rules?: GrammarRule[] };
+
+type CodeToken = 'keyword' | 'string' | 'number' | 'title' | 'type' | 'comment';
+```
+
+- **The leftmost match wins, at one position the first rule.** Put the special rule before the general one.
+- **A `token` is a color** of the theme, `--bonsai-color-code-<token>`: `title` for the names of functions and classes, `type` for types, attributes and variables. A rule without a `token` leaves its text plain and keeps later rules out of it. Operators and punctuation are plain text.
+- **A range** runs from `begin` to `end`, both included, over lines, to the end of the code when `end` never comes. Only its own `rules` match inside, before its `end` at the same position; their tokens lie over the range's.
+- **Expressions run with the flags `m` and `u`**, written or not: `^` and `$` are the ends of a line, `\p{L}` works. Any other flag would be dropped, so it is refused: write `[sS]elect` for `i`. A `match` or `begin` matching the empty text is refused as well.
+- **Not covered**: rules that contain themselves, a language inside another, case-insensitive grammars.
+- **One grammar per language and root.** A second one throws `grammar-registered`, a wrong one `grammar-invalid`, naming the rule; either fails the extension.
+- **A host highlights, the root doesn't.** `root.grammars` holds what is registered, also at run time with `root.grammars.register(grammar)`. In a root without a highlighter fenced code stays plain. To build one, look the fence's language up in `root.grammars.list()` from `editor.nodes.code` and a `code-block` render hook, and render again on `root.on('grammars', handler)`.
 
 ## Rules that surprise
 

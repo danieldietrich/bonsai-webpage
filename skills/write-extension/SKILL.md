@@ -29,6 +29,7 @@ description: Write a bonsai extension: a module exporting a manifest, a styleshe
 export default {
     name: 'Deck',
     syntax: [/* each a `Syntax`: write-part skill */],
+    grammars: [/* each a `Grammar`: Grammar below */],
     styles: [{ href: 'deck.css' }, { css: '.bonsai-preview hr { break-after: page; }' }],
     widgets: [/* each a `Widget`: write-widget skill */],
     commands: [{ id: 'deck.next', description: 'Shows the next slide.', run: () => {} }],
@@ -52,6 +53,7 @@ export default {
 |---|---|---|
 | `name` | string | what the extension is called, for people and lists |
 | `syntax` | `Syntax[]` | registers each on the document; the only key applied to a document without a root: `applyExtensions`, embed-bonsai skill |
+| `grammars` | `Grammar[]` | registers each on the root: bonsai.md highlights the fences of its languages in both views |
 | `styles` | `{ css }` or `{ href }`, each | scopes each to the root element; relative `href` → against the extension's `src` |
 | `widgets` | `Widget[]` | registers each on every view of the root |
 | `commands` | `Command[]` | registers each on the root, target `'root'` |
@@ -60,7 +62,7 @@ export default {
 
 - declare what can be declared; `activate` only for the rest: page keys (`root.keys.bind(binding, id, args?)`), styles computed from `attributes`, listeners, work across views
 - a view's command, key, transform, render hook → that view's part under `views`, write-part skill; bonsai.md's views: `editor`, `preview`; a part for a view another host has and this one lacks costs nothing
-- tell observers something happened that no command says → `root.document.publish('deck.shown', { slide })` in `activate`, `view.document.publish` in a view part: `type` dotted lowercase, the extension's own area first (`event-type-invalid`), never one of bonsai's (`document`, `syntax`, `command`, `resource`, `view`, `widget`, `item`, `root`, `extension`: `event-type-reserved`); `detail` plain data; the event carries the extension's owner, its `source` is `'root'` through `root.document`, the view's name through `view.document`; heard with `root.document.observe(handler, { allow: ['deck.*'] })`
+- tell observers something happened that no command says → `root.document.publish('deck.shown', { slide })` in `activate`, `view.document.publish` in a view part: `type` dotted lowercase, the extension's own area first (`event-type-invalid`), never one of bonsai's (`document`, `syntax`, `command`, `resource`, `view`, `widget`, `item`, `root`, `grammar`, `extension`: `event-type-reserved`); `detail` plain data; the event carries the extension's owner, its `source` is `'root'` through `root.document`, the view's name through `view.document`; heard with `root.document.observe(handler, { allow: ['deck.*'] })`
 - in `activate`, views by name → `root.views.editor`, `root.views.preview`; never assume one exists in a host other than bonsai.md
 - everything declared and everything registered through `root` and the view parts goes away when the declaration does; anything outside bonsai → `root.add(dispose)`, in a view part `view.add(dispose)`
 - a default export that is a function, a named export `syntax` → no longer an extension: `manifest-invalid`, move the function to `activate` and the syntax to the manifest's `syntax`
@@ -75,6 +77,18 @@ export default {
 - never keep state on `window` against reloading: a changed declaration uninstalls, then installs again
 - preview markup → `preview.transform` in the preview's part, behavior → listeners on `preview.element` with `preview.add`, never DOM changes after `render`: write-part skill
 - transform reads state that changes later (async answer, setting) → `preview.update()` when it changes
+
+## Grammar
+- highlight a fence language → `grammars: [{ languages: ['recipe'], rules }]`, data only: no library, no CSS, no part per view, never `editor.nodes.code` in bonsai.md (`highlight-registered`)
+- rule → `{ token?, match }` or a range `{ token?, begin, end, rules? }`, expressions `RegExp`; the leftmost match wins, at one position the first rule: special before general
+- `token` → `keyword`, `string`, `number`, `title` (function, class), `type` (type, attribute, variable), `comment`: the theme's color; operators, punctuation, names → no `token`
+- word that only looks like a keyword inside a longer name → `{ token: 'keyword', match: /is(?!\w)/ }`, then `{ match: /\w+/ }` without a token taking whole names
+- range → over lines, unclosed to the end of the code, only its `rules` match inside, before its `end`: escaped quote → `rules: [{ match: /\\./ }]`; string ending with its line → `end: /"|$/`
+- flags → `m` and `u` always apply, any other is refused: `[sS]elect` for `i`, `[^]` for `.` over lines; valid under `u`: no needless escapes (`\-`)
+- `match`, `begin` → at least one character or a lookahead, `\w+` not `\w*`
+- no cycles in `rules`, no embedded languages
+- language bonsai.md highlights already → the extension's grammar wins; one another extension has → `grammar-registered`, the extension fails
+- complete example: https://bonsai.md/docs/embedding-bonsai.md#95-grammars-for-fenced-code
 
 ## Style
 - CSS can express it (`:hover`, `:has()`, transitions, scroll-driven animations) → styles only, no module: `src` of a CSS file, or a declaration with `<style>` children
@@ -95,6 +109,7 @@ export default {
 | `code` | what happened |
 |---|---|
 | `manifest-invalid` | the default export is no manifest: a function, no object, an unknown key, a key of the wrong type |
+| `grammar-invalid`, `grammar-registered` | cause of `extension-failed`: a wrong grammar, `reason` names the rule (`rules[1].match`); another grammar of the root has the language |
 | `extension-not-loadable` | the `src` is neither a module with a default export nor a stylesheet with a rule, or imports neither as a module nor as code |
 | `extension-failed` | it contributed nothing; the cause's `reason` and `fixes` are included |
 | `extension-failed-late` | `activate` rejected after it started; it keeps what it registered |

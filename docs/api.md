@@ -90,6 +90,7 @@ Domain events: everything that happens at application level to a document, its v
 | `widget.registered`, `widget.removed` | the view | who registered the kind | `{ kind }` |
 | `widget.mounted`, `widget.disposed`, `widget.shared` | the view | | `{ kind, range }`, `{ kind }`, `{ kind, value }` |
 | `item.added`, `item.removed` | the view | who added it | `{ slot }` |
+| `grammar.registered`, `grammar.removed` | `'root'` | who registered it | `{ languages }` |
 | `root.created`, `root.destroyed` | `'root'` | | `{ views }`, `{}` |
 | `extension.loading`, `extension.active`, `extension.failed`, `extension.removed` | `'root'`, `'document'` for `applyExtensions` | `extension:<src>` | `{ from, src?, error? }` |
 
@@ -164,8 +165,9 @@ Handlers, hooks, transforms, node attributes, syntax rules and widgets that thro
 | `run(target, id, args?)` | runs the command `id` of `target` with checked arguments, returns its result; `target-unknown` names the targets |
 | `keys.bind(binding, commandId, args?)` | run a command of the root on a key pressed in the page while the root holds focus or was used last |
 | `styles.register({ css } \| { href })` | a stylesheet scoped to the root element; an `href` is fetched through the document's resources |
+| `grammars` | `register(grammar)`, `list()`: grammars for the code in fences, `{ languages, rules }`, for the highlighter of a host that has one, as bonsai.md does; one per fence language (`grammar-registered`), a wrong one throws `grammar-invalid`; [embedding-bonsai.md](embedding-bonsai.md#95-grammars-for-fenced-code) |
 | `extensions` | `list()` of `ExtensionStatus` (`owner`, `from`, `src`, `state`: `loading`, `active`, `failed`, `error`: a `BonsaiError`), `ready`; the root element's `extensions` attribute reflects it |
-| `on('extensions' \| 'destroy', handler)` | an extension changed state, the root is destroyed |
+| `on('extensions' \| 'grammars' \| 'destroy', handler)` | an extension changed state, a grammar was registered or removed, the root is destroyed |
 | `use(part)` | install a root part: `(root) => void \| Promise<void>`, the root with its document and views scoped to the part |
 | `scope(owner)` | the root for `owner`: the document and every view scoped to it, all disposed with the scope |
 | `destroy()` | disposes every part, scope and extension, destroys the views it was given, frees the element; after it every call on the root throws `root-destroyed`, not recoverable, except `destroy`, a scope's `add` and `dispose`, `document`, `views` and `element` |
@@ -176,6 +178,7 @@ Handlers, hooks, transforms, node attributes, syntax rules and widgets that thro
   |---|---|
   | `name` | what the extension is called, for people and lists |
   | `syntax` | `Syntax[]`, registered on the document |
+  | `grammars` | `Grammar[]`, registered on the root |
   | `styles` | `ScopedStyle[]`, scoped to the root element; a relative `href` resolves against the extension's `src` |
   | `widgets` | `Widget[]`, registered on every view of the root |
   | `commands` | `Command[]`, registered on the root |
@@ -185,7 +188,7 @@ Handlers, hooks, transforms, node attributes, syntax rules and widgets that thro
   What is declared is registered before `activate` runs: bonsai calls the extension before the extension calls bonsai.
 - `applyExtensions(document)` applies the extensions a document declares to a document in no root: it loads each module through `document.resources`, relative to `document.location`, and registers the `syntax` its manifest declares; nothing else of a manifest applies and no code of the extension is called. It reads the declarations once and needs a DOM. It returns `{ list(), ready, on('extensions', handler), dispose() }`.
 - Problems in a declaration (an ignored child, a wrong `bonsai:` key in front matter) are reported once each as the document's `error` with owner `user`: `declaration-child-ignored`, `front-matter-invalid`.
-- Types: `BonsaiRoot`, `RootOptions`, `RootViews`, `RootEvents`, `RootKeys`, `RootStyles`, `RootTool`, `ExtensionManifest`, `Extensions`, `ExtensionState`, `ExtensionStatus`, `AppliedExtensions`.
+- Types: `BonsaiRoot`, `RootOptions`, `RootViews`, `RootEvents`, `RootKeys`, `RootStyles`, `RootGrammars`, `RootTool`, `Grammar`, `GrammarRule`, `GrammarMatch`, `GrammarRange`, `CodeToken`, `ExtensionManifest`, `Extensions`, `ExtensionState`, `ExtensionStatus`, `AppliedExtensions`.
 
 ## Examples
 

@@ -1,0 +1,1 @@
+export{n as applyExtensions,t as createRoot}from"./src-C1ZB2Ixe.js";

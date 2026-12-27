@@ -248,7 +248,7 @@ def greet(name):
 ```
 ````
 
-Bonsai knows the languages GitHub colors, by the same names: `js`, `ts`, `python`, `rust`, `go`, `java`, `c`, `cpp`, `lisp`, `sql`, `json`, `yaml`, `html`, `css`, `bash`, `diff` and over a hundred more, also `concept` for flatmap-ai's Concept language. Capital letters don't matter. The colors appear a moment after you first use a language, while Bonsai loads it. Code in a language Bonsai doesn't know stays plain.
+Bonsai knows the languages GitHub colors, by the same names: `js`, `ts`, `python`, `rust`, `go`, `java`, `c`, `cpp`, `lisp`, `sql`, `json`, `yaml`, `html`, `css`, `bash`, `diff` and over a hundred more. Capital letters don't matter. The colors appear a moment after you first use a language, while Bonsai loads it. Code in a language Bonsai doesn't know stays plain, unless an [extension](#extensions) teaches it the language.
 
 ### Footnotes and abbreviations
 
@@ -307,7 +307,7 @@ With `jsdelivr:`, an npm package made for Bonsai usually needs no file name: Bon
 
 Bonsai loads the extension's module and its `<style>` and `<link rel="stylesheet">` children. It doesn't show the declaration in the preview. When you remove the declaration, everything the extension added goes away. When you change it, Bonsai loads it again once you pause typing. The styles apply only to Bonsai's editor and preview, not to the rest of the page. Keep blank lines out of a declaration: a blank line ends the HTML in markdown. An extension listed in the front matter loads like a `<bonsai-extension>` with only `src`; use the element to give it attributes or inline styles. A `src` may also point to a CSS file, such as a gist holding only CSS: Bonsai loads it as the extension's style sheet. An extension can be styles alone, a `<bonsai-extension>` with only a `<style>` inside: when CSS can do what you want, such as highlighting the paragraph under the mouse, prefer it to a script.
 
-To write an extension, export an object from the module as its default export: a manifest that lists what the extension adds, such as `syntax`, `styles`, `widgets`, `commands`, a part for the editor or the preview under `views`, and an `activate` function for the rest. A module that exports a function instead doesn't load, and Bonsai says how to change it.
+To write an extension, export an object from the module as its default export: a manifest that lists what the extension adds, such as `syntax`, `grammars` for the code in fences, `styles`, `widgets`, `commands`, a part for the editor or the preview under `views`, and an `activate` function for the rest. A module that exports a function instead doesn't load, and Bonsai says how to change it.
 
 An extension runs code in Bonsai, like any HTML in a shared document. Open documents from people you trust.
 

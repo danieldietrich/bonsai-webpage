@@ -51,7 +51,7 @@ description: Act as an agent inside a running bonsai.md page: read and edit the 
 - `source` → `'document'`, `'root'`, `'editor'`, `'preview'`; `owner` → whose code caused it, skip your own id
 - only some types → `observe(handler, { allow?, deny? })`, entries a type (`'document.change'`) or an area (`'command.*'`), `deny` wins
 - a throw in your observer is logged to the console, not reported as `error`
-- tell other agents and extensions something happened → `root.document.publish('<your area>.<what>', detail)`, dotted lowercase (`review.done`), `detail` plain data; bonsai's areas (`document`, `syntax`, `command`, `resource`, `view`, `widget`, `item`, `root`, `extension`) throw `event-type-reserved`; the event carries your scope's owner and `source: 'root'`
+- tell other agents and extensions something happened → `root.document.publish('<your area>.<what>', detail)`, dotted lowercase (`review.done`), `detail` plain data; bonsai's areas (`document`, `syntax`, `command`, `resource`, `view`, `widget`, `item`, `root`, `grammar`, `extension`) throw `event-type-reserved`; the event carries your scope's owner and `source: 'root'`
 
 | happened | type | detail |
 |---|---|---|
@@ -63,7 +63,7 @@ description: Act as an agent inside a running bonsai.md page: read and edit the 
 | an extension loaded, failed or went | `extension.loading`, `extension.active`, `extension.failed`, `extension.removed` | `{ from, src?, error? }` |
 | something was fetched | `resource.requested`, `resource.loaded`, `resource.failed` | `{ as, url?, error? }` |
 | code of an owner threw | `error` | `{ error }` |
-| a capability came or went | `command.registered`, `command.removed`, `syntax.registered`, `syntax.removed`, `widget.registered`, `widget.removed` | `{ id }`, `{ name }`, `{ kind }` |
+| a capability came or went | `command.registered`, `command.removed`, `syntax.registered`, `syntax.removed`, `widget.registered`, `widget.removed`, `grammar.registered`, `grammar.removed` | `{ id }`, `{ name }`, `{ kind }`, `{ languages }` |
 
 - all types → https://bonsai.md/docs/embedding-bonsai.md#311-domain-events
 - no rendering, DOM or key events in the stream: the preview's `render` → `preview.on('render', …)`
