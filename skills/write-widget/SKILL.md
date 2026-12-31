@@ -20,7 +20,7 @@ description: Build interactive UI from markdown in a bonsai document: charts, fo
 - `root`: fresh element in the view's `<bonsai-widget>` host, light DOM: fill it, it inherits the view's font and colors, never `customElements.define`, no `<style>` of its own
 - look or state CSS can express (`:hover`, `:checked`, `:has()`, `<details>`) → `styles`, no listener
 - `styles`: CSS text scoped to the host (`:scope`), in layer `bonsai.widget`: beats the view's CSS, unset properties inherit from the view; none of the view's styles → start with `* { all: revert; }`; options for pages → custom properties `--<kind>-*`
-- `context`: `source`, `document`, `id(name)`, `write(source)`, `shared`
+- `context`: `source`, `fence`, `document`, `id(name)`, `write(source)`, `shared`
 - element ids → `context.id(name)`: unique per instance and view, for `<label for>` and `aria-*` references
 - no `update` → a source change disposes and mounts again
 
@@ -50,6 +50,12 @@ description: Build interactive UI from markdown in a bonsai document: charts, fo
 - the action it offers → a command of the view or root it was added to, from the closure of the code adding it: `view.commands.run(id, args)`, in bonsai.md `bonsai.run(target, id, args)`; the item's context has no commands; a button for any target: https://bonsai.md/examples/toolbar/toolbar.md
 - an agent's item → through `view.scope(agentName)`, gone with the agent's scope
 
+## Around the fence
+- where the widget is → `context.fence`, the object of `widgets.fences()`: `fence.range` live, `undefined` once it is gone; never search the text for `source`, two fences can hold the same
+- what is around it → `context.document.ast` compared with `fence.range`: the last `heading` starting before `range.from` = its section; HTML tags on lines of their own → `html-block` siblings of the fence, never its parents
+- depends on text outside the fence → `context.document.on('change', show)`: `update` is called for the fence's content only
+- registered through `context.document` → removed with the instance; its edits carry the owner that registered the widget; the widget's own fence → `context.write`
+
 ## Write back
 - user changes the widget → `context.write(source)`: replaces the fence content, one undo step, owner `widget:<kind>`
 - every view's instance then gets `update(source)`
@@ -62,7 +68,7 @@ description: Build interactive UI from markdown in a bonsai document: charts, fo
 - user-triggerable action of bonsai → a command of the view or root the widget was registered on, from the closure of the code registering it: `view.commands.run(id, args)`, in bonsai.md `bonsai.run(target, id, args)`; `context` has no commands
 
 ## Lifecycle
-- `dispose` → remove listeners, timers, observers, workers
+- `dispose` → remove timers, observers, workers, listeners outside bonsai; those of `context.document` and `context.shared` go by themselves
 - `mount`, `update` or `dispose` throws → reported as `document.on('error')` (`owner-code-threw`, the thrown value in `error.cause`), the other widgets keep running
 - heavy computation → Web Worker, terminate in `dispose`
 

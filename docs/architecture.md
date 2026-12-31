@@ -168,6 +168,7 @@ A widget turns a fenced block of a given kind (```` ```chart ````) into live UI.
 
 - **The fence's content is the widget's state.** It is saved, shared and undone with the document. `write(source)` replaces the content in one undo step.
 - **A fence is an object, and the object is its identity.** `view.widgets.fences()` hands out one `{ kind, range }` per fence, the same object in every view of the document for as long as the fence lives. The document follows the fence with a tracked range, so `range` is where it is now, through every edit around and inside it, and `undefined` once it is gone. The widget's DOM, focus and running work survive as text is typed around it, and several agents sharing the document mean the same fence by holding the same object.
+- **A widget knows its place in the document.** Its context holds its `fence` and the `document`, so it can read what is around it, such as the section it is in. `update` tells it about its own content only; for the rest it listens to the document, through a scope that ends with the instance.
 - **`shared` holds per-fence state that isn't content**, such as an open tab or a playback position. It is kept in memory, shared across the views of the document and never saved.
 - **A kind is registered per view.** `view.widgets.register(widget)` is what makes that view show the kind. An extension declares `widgets` in its manifest for every view of its root.
 

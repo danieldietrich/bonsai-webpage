@@ -1,0 +1,1 @@
+import{a as e}from"./widget-fences-DdnZZtLP.js";import{t}from"./src-BErhIKvy.js";export{t as createViewHost,e as formatBinding};

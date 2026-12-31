@@ -1183,12 +1183,31 @@ const disposeCounter = preview.widgets.register(counter);
 - **Registering is showing.** A view shows the fences of the kinds registered on it; a fence of a kind the view lacks shows as a code block. Register the widget on every view that should show it: this is the one programmatic way. An extension declares `widgets` in its manifest and the root registers them on every one of its views (see [9.3](#93-extensions)).
 - **`widgets.fences()`** lists the fences of the kinds registered on the view in document order as `WidgetFence` objects, `{ kind, range }`. **The object is the fence's identity**: every view of the document hands out the same object for a fence as long as it lives, so compare fences with `===` and key a `Map` by them. The document follows each fence with a tracked range: `fence.range` is live, where the fence is now with its fence lines included, and `undefined` once the fence is gone. A fence stays the same object through every edit that keeps the start of its opening line and its kind: typing around or inside it, other fences added or removed, a replacement of the whole text that changes other parts only. Its range never drops because its text was edited: the state in a fence is there to be edited, by people and agents, also at the same time. A new fence, a changed kind word or a fence brought back by undo is a new object.
 - **Errors**: a `mount`, `update` or `dispose` that throws is reported as `error`; a widget whose `mount` throws shows nothing, the others keep running.
-- **`mount(root, context)`** gets `root`, an empty element in the light DOM of the view's `<bonsai-widget>` host, owned by bonsai: fill it. It inherits the view's font and colors and page CSS reaches it, as any element on the page; ARIA references, focus, forms and selection work as everywhere. `context` holds `source` (the fence's content), `document`, `id(name)`, `write` and `shared`.
+- **`mount(root, context)`** gets `root`, an empty element in the light DOM of the view's `<bonsai-widget>` host, owned by bonsai: fill it. It inherits the view's font and colors and page CSS reaches it, as any element on the page; ARIA references, focus, forms and selection work as everywhere. `context` holds `source` (the fence's content), `fence`, `document`, `id(name)`, `write` and `shared`.
+- **`context.fence` and `context.document`** tell a widget where it is. `fence` is the object `widgets.fences()` hands out, its `range` live, so two fences with the same content are told apart; `document` gives the whole text and its AST. The AST is flat for HTML: a tag on a line of its own is an `html-block` beside the fence, not its parent, so compare ranges. `update` is called for the fence's content only; a widget showing something from around its fence listens to the document:
+
+  ```ts
+  const section: Widget = {
+      kind: 'section',
+      mount(root, { document: doc, fence }) {
+          const show = (): void => {
+              const from = fence.range?.from ?? 0;
+              const heading = doc.ast.children.filter(block => block.type === 'heading' && block.range.start < from).at(-1);
+              root.textContent = heading ? doc.text.slice(heading.range.start, heading.range.end) : 'No section';
+          };
+          doc.on('change', show);
+          show();
+          return { update: show, dispose() {} };
+      },
+  };
+  ```
+
+  The document is scoped to the instance: what is registered through it (`on`, `track`, `observe`) is removed when the instance is disposed, and its edits carry the owner that registered the widget. Change the widget's own fence with `write`.
 - **`styles`** is the widget's CSS, scoped to its host (`:scope`) and what is inside, in the layer `bonsai.widget`: it beats the view's CSS whatever the specificity, and the page's CSS beats it. A property the widget doesn't set inherits from the view, so a widget blends in by default; `* { all: revert; }` first drops the view's styles inside it. Custom properties the widget documents (`--poll-accent`) let a page restyle it. A look or state CSS can express (`:hover`, `:checked`, `:has()`, an open `<details>`) belongs here, not in listeners: nothing to keep in sync, nothing to remove in `dispose`.
 - **Events** bubble from the widget through the view to your page, as on any page; a widget tells the page something with a bubbling `CustomEvent`. A widget that handles an event calls `preventDefault()`: bonsai's listeners on the way (bonsai.md's page keys, the preview's `copy`) skip an event whose `defaultPrevented` is set, and your page still sees it. `stopPropagation()` hides it from everyone above.
 - **`context.shared`** holds state the instances of one fence share across the views of the document but that isn't content: the open tab, a playback position. `shared.get()` returns the value last set (`undefined` before), so an instance mounted later starts from it; `shared.set(value)` calls the `shared.on('change', handler)` handlers of every instance, the caller's included, and changes nothing for an equal value. It is held in memory: it is never written to the text, never saved, and goes with the fence. Handlers are removed with their instance.
 - **`context.id(name)`** returns an element id unique to the instance in its view and the same when it mounts again: use it for `<label for>`, `aria-labelledby` and other references, never a fixed id, which would repeat in every view showing the widget.
-- **The instance** `mount` returns has `dispose()`, which removes listeners, timers and workers, and an optional `update(source)`, called when the fence's content changes. Without `update`, a changed fence mounts the widget again.
+- **The instance** `mount` returns has `dispose()`, which removes timers, workers and listeners outside bonsai, and an optional `update(source)`, called when the fence's content changes. Without `update`, a changed fence mounts the widget again.
 - **`write(source)`** replaces the fence's content as one undo step with owner `widget:<kind>`; every view's instance then gets `update`. It throws when the fence is inside a list or a blockquote (`fence-nested`), or is gone (`fence-gone`, not recoverable: the instance is disposed).
 - **Each view mounts its own instance**: keep the state in the fence, not in the instance.
 - **Actions are commands.** The widget context has no commands: a widget that offers an action runs a command of the view or root it was registered on, reached from the closure of the code that registered it (`preview.commands.run(id)`, with a root `root.run(target, id, args)`).
