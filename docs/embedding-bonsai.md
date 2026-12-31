@@ -740,7 +740,7 @@ The text, its syntax and the undo history come from the document `doc`. It retur
 | `visibleRange()` | the text on screen, by the blocks in view |
 | `destroy()` | fire `'destroy'`, dispose the installed parts, scopes and registrations, stop following the document, remove listeners and the `.bonsai-editor` class |
 
-`selection.get()` returns the selection while the user is in the editor, else the last one made there. The events:
+`selection.get()` returns the selection while the user is in the editor, else the last one made there. When the editor element is resized, a caret that was in view is scrolled back into view. The events:
 
 ```ts
 api.on('keydown', (event: KeyboardEvent) => boolean);               // true claims the key: default prevented, later handlers skipped
