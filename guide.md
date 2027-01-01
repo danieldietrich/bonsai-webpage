@@ -28,7 +28,7 @@ On Windows and Linux, use Ctrl wherever this guide says ⌘.
 |---|---|
 | ⌘B | Bold the selection (`**text**`), or remove bold |
 | ⌘I | Italicize the selection (`_text_`), or remove italics |
-| ⌘Z / ⇧⌘Z | Undo / redo |
+| ⌘Z / ⇧⌘Z | Undo / redo, while the caret is in the editor |
 | ↩ in a list or quote | Start the next item or quote line. On an empty item, step out one level |
 | ⇥ / ⇧⇥ | Indent / outdent by two spaces. On a list item, nest it under the item above / move it back up to the parent list |
 | ⇧↩ | Line break inside a paragraph (inserts `<br>`) |

@@ -838,7 +838,7 @@ Decorations use the CSS Custom Highlight API and never touch the editor DOM. `ge
 
 ### 4.6 Undo
 
-Undo lives in the document (see [3.2](#32-edits-and-undo)). The editor maps ⌘Z / ⇧⌘Z (also with Ctrl) and the browser's undo and redo input to `doc.history`. Edits of the same `undo` name in quick succession are undone together. `autoClose`, for example, records the typed character and the inserted closer as two steps with different names, so a single undo removes only the closer.
+Undo lives in the document (see [3.2](#32-edits-and-undo)). The editor maps ⌘Z / ⇧⌘Z (also with Ctrl) and the browser's undo and redo input to `doc.history`, only while the editor has focus: elsewhere in the page the keys leave the document alone, a button runs the editor's commands `undo` and `redo`. Edits of the same `undo` name in quick succession are undone together. `autoClose`, for example, records the typed character and the inserted closer as two steps with different names, so a single undo removes only the closer.
 
 ---
 
